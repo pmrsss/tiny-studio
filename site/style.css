@@ -470,6 +470,14 @@ a.article-texte:focus-visible { outline: 3px dashed var(--focus); outline-offset
     margin: auto 0 0; width: 100%; height: fit-content; max-height: 85vh;
     border-radius: 28px 28px 0 0; padding: 22px 16px 16px;
   }
+  /* L'en-tête du meuble sur téléphone (18 décembre 2026) : la pastille et le titre rapetissent pour que
+     « La commode déco » ou « Le coffre fourre-tout » tienne sur deux lignes au plus, à côté de « Sélectionner » */
+  .panneau-haut { gap: 12px; }
+  .panneau-haut > div { min-width: 0; }
+  .tuile-grande { width: 48px; height: 48px; border-radius: 16px; }
+  .tuile-grande svg { width: 34px; height: 34px; }
+  .panneau-haut h2 { font-size: 22px; text-wrap: balance; }
+  .bouton-selectionner { padding: 8px 12px; }
   .panneau[open] { animation-name: monte; }
   @keyframes monte { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
   .article { grid-template-columns: 72px minmax(0, 1fr); }
