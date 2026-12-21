@@ -12,11 +12,16 @@ import math
 import sys
 
 import piece_par_defaut
+import allege
+import style_doux
+
+# Les six meubles en style doux remplacent ceux de piece_par_defaut.py (21 décembre 2026)
+style_doux.installe()
 
 S = 30             # pixels par unité
 OX, OY = 390, 318  # position à l'écran de l'angle du fond, au sol
 C30, S30 = math.cos(math.radians(30)), 0.5
-W, D, H = 12, 12, 9  # largeur, profondeur et hauteur de la pièce
+W, D, H = piece_par_defaut.W, piece_par_defaut.D, piece_par_defaut.H_MUR  # 8 × 8 et 7 depuis le 20 décembre 2026 (12 × 12 et 9 avant)
 
 
 def p(x, y, z):
@@ -102,7 +107,14 @@ def teinte(var):
     return f"--c: var(--{var})"
 
 
+# Dessinés mais pas encore branchés : ni le web ni l'iPhone n'ont de quoi ouvrir le carton « À ranger ». Il
+# reste un décor, sans pastille ni clic, tant que sa fonction n'est pas construite (lot 1, L1-01)
+A_VENIR = {"ranger"}
+
+
 def badge(cle, x, y, z):
+    if cle in A_VENIR:
+        return ""
     sx, sy = p(x, y, z)
     return (f'<g class="badge"><path d="M{sx - 6:.1f} {sy + 10:.1f} L{sx:.1f} {sy + 17:.1f} L{sx + 6:.1f} {sy + 10:.1f} Z" class="badge-pointe" />'
             f'<rect x="{sx - 17:.1f}" y="{sy - 13:.1f}" width="34" height="25" rx="12.5" class="badge-fond" />'
@@ -113,6 +125,8 @@ def badge(cle, x, y, z):
 
 
 def meuble(cle, contenu):
+    if cle in A_VENIR:
+        return f'<g class="a-venir">{contenu}</g>'
     return f'<g class="meuble" data-meuble="{cle}" tabindex="0" role="button">{contenu}</g>'
 
 
@@ -123,6 +137,10 @@ def meuble(cle, contenu):
 def piece():
     """Le socle, le sol et les murs de fond, l'épaisseur des murs, puis la pièce dessinée dans
     piece_par_defaut.py, qui recouvre le sol et les murs."""
+    if style_doux.PIECE[0]:
+        # En style doux : le socle arrondi, l'épaisseur des murs d'un seul tenant, puis le parquet
+        return allege.allege('<g class="coque">' + style_doux.socle_doux() + style_doux.murs_epaisseur() + '</g>' + piece_par_defaut.parquet()
+                + piece_par_defaut.dessine(meuble, badge))
     o = [f'<g style="{teinte("socle")}">' + boite(-0.5, -0.5, -0.7, W + 0.5, D + 0.5, 0.7, reflet=False) + "</g>"]
     o.append(poly([(0, 0, 0), (W, 0, 0), (W, D, 0), (0, D, 0)], "sol"))
     o.append(poly([(0, 0, 0), (0, D, 0), (0, D, H), (0, 0, H)], "mur-g"))
@@ -135,14 +153,47 @@ def piece():
     return "".join(o)
 
 
+# La lumière du soir et de la nuit sur les meubles, la fenêtre et la coque : clarté, sépia, saturation, et
+# pour les pastilles leur ombre. Écrite en filtres SVG, parce que Safari n'applique pas les fonctions CSS
+# (brightness, sepia) à un morceau de SVG
+TEINTES_MOMENT = {
+    "soir-objets": (0.93, 0.14, 1.08, False), "nuit-objets": (0.82, 0.28, 1.1, False),
+    "nuit-fenetre": (0.82, 0.2, 1.05, False),
+    "soir-coque": (0.96, 0.08, 1, False), "nuit-coque": (0.86, 0.12, 1, False),
+    "soir-badge": (1.07, 0, 1, True), "nuit-badge": (1.22, 0, 0.95, True),
+}
+
+
+def filtres_moment():
+    """Les mêmes calculs que brightness(), sepia() et saturate() en CSS, réunis en une matrice."""
+    out = []
+    for nom, (clarte, sepia, sat, ombre) in TEINTES_MOMENT.items():
+        k = 1 - sepia
+        se = [[0.393 + 0.607 * k, 0.769 * (1 - k), 0.189 * (1 - k)],
+              [0.349 * (1 - k), 0.686 + 0.314 * k, 0.168 * (1 - k)],
+              [0.272 * (1 - k), 0.534 * (1 - k), 0.131 + 0.869 * k]]
+        gris = (0.213, 0.715, 0.072)
+        sa = [[gris[j] * (1 - sat) + (sat if i == j else 0) for j in range(3)] for i in range(3)]
+        m = [[clarte * sum(sa[i][n] * se[n][j] for n in range(3)) for j in range(3)] for i in range(3)]
+        valeurs = " ".join(" ".join(f"{v:.4f}" for v in ligne) + " 0 0" for ligne in m) + " 0 0 0 1 0"
+        out.append(f'<filter id="teinte-{nom}" x="-0.1" y="-0.1" width="1.2" height="1.3" color-interpolation-filters="sRGB">'
+                   f'<feColorMatrix type="matrix" values="{valeurs}" />'
+                   + ('<feDropShadow dx="0" dy="3" stdDeviation="0" flood-color="#4A3328" flood-opacity="0.28" />' if ombre else "") + "</filter>")
+    return "".join(out)
+
+
 def dessine_svg():
     """La pièce entière, avec ses définitions."""
-    return f'''<svg class="studio" viewBox="60 26 660 676" role="group" aria-label="Le studio en vue isométrique, avec ses cinq meubles">
+    # Le cadre suit la taille de la pièce, à 8 de marge : 660 × 676 à partir de (60, 26) en 12 × 12
+    gauche, haut = p(-0.5, D, 0)[0] - 8, p(-0.5, -0.5, H)[1] - 7
+    droite, bas = p(W, -0.5, 0)[0] + 8, p(W, D, -0.7)[1] + 3
+    return f'''<svg class="studio" viewBox="{gauche:.0f} {haut:.0f} {droite - gauche:.0f} {bas - haut:.0f}" role="group" aria-label="Le studio en vue isométrique, avec ses cinq meubles">
         <defs>
           <linearGradient id="g-lumiere" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22" /><stop offset="1" stop-color="#FFFFFF" stop-opacity="0" /></linearGradient>
           <linearGradient id="g-ombre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B2414" stop-opacity="0" /><stop offset="1" stop-color="#3B2414" stop-opacity="0.18" /></linearGradient>
           <linearGradient id="g-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ciel-haut" /><stop offset="1" class="ciel-bas" /></linearGradient>
           <radialGradient id="g-papier" cx="0.5" cy="0.45" r="0.7"><stop offset="0" stop-color="#FFF1D2" stop-opacity="0.75" /><stop offset="1" stop-color="#FFFFFF" stop-opacity="0" /></radialGradient>
+          {filtres_moment()}
         </defs>
         {piece()}
       </svg>'''

@@ -7,6 +7,8 @@ Les outils qui fabriquent la maquette de Tiny Studio. Ce dossier ne se publie pa
 
 - `immeuble.py` dessine l'immeuble de la porte d'entrée, sur téléphone : le studio fermé, vu de dehors, au même repère que la pièce. Il l'insère dans `index.html`, entre les marqueurs `<!-- IMMEUBLE -->` et `<!-- /IMMEUBLE -->` (issue n° 7).
 
+- `exporte_piece.swift` fait rendre la pièce par WebKit pour l'application iPhone (décembre 2026) : un calque par meuble et par décor intercalé, aux trois moments de la journée, plus les icônes du sprite. Il écrit les imagesets dans `../ios/TinyStudio/Assets.xcassets/` et la place des calques dans `../ios/TinyStudio/piece.json`. À relancer après chaque retouche de la pièce : `swift atelier/exporte_piece.swift ../ios/TinyStudio/Assets.xcassets/Piece ../ios/TinyStudio/piece.json`
+
 Pour retoucher la pièce ou l'immeuble, on modifie ces scripts puis on relance, depuis `maquette/` :
 
 ```

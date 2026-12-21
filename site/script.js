@@ -1162,7 +1162,9 @@ function entrer() {
   }
   const piece = porte.querySelector(".porte-piece svg");
   const a = piece.getBoundingClientRect();
-  const b = document.querySelector(".cadre-piece svg.studio").getBoundingClientRect();
+  const studio = document.querySelector(".cadre-piece svg.studio");
+  const b = studio.getBoundingClientRect();
+  const vs = studio.getAttribute("viewBox").split(" ").map(Number);  // la taille de la pièce, lue dans le dessin
   const vb = piece.getAttribute("viewBox").split(" ").map(Number);
   const ka = a.width / vb[2];
   piece.style.transformOrigin = "0 0";
@@ -1177,11 +1179,11 @@ function entrer() {
     racine.classList.remove("porte-ouverte");
   }, 450);
   // 3. La pièce prend sa place : le viewBox de la porte est plus grand que celui de la pièce
-  // (60 26 660 676), on cale le coin de la pièce, et sa largeur, sur la pièce du studio
+  // on cale le coin de la pièce, et sa largeur, sur la pièce du studio
   setTimeout(function () {
-    const s = (b.width / 660) / ka;
-    const tx = b.left - a.left - s * (60 - vb[0]) * ka, ty = b.top - a.top - s * (26 - vb[1]) * ka;
-    piece.style.transition = "transform 0.75s cubic-bezier(0.3, 0, 0.2, 1)";
+    const s = (b.width / vs[2]) / ka;
+    const tx = b.left - a.left - s * (vs[0] - vb[0]) * ka, ty = b.top - a.top - s * (vs[1] - vb[1]) * ka;
+    piece.style.transition = "transform 0.75s cubic-bezier(0.3, 0, 0.2, 1), filter 0.5s ease";
     piece.style.transform = "translate(" + tx + "px, " + ty + "px) scale(" + s + ")";
     racine.classList.remove("avant-entree");
   }, 650);
