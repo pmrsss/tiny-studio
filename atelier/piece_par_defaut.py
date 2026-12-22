@@ -24,9 +24,20 @@ import random
 
 C30 = math.cos(math.radians(30))
 S, OX, OY = 30, 390, 318
+# La pièce en 8 × 8, les murs à 7 de haut : plus petite et vue de plus près (choix de Pauline sur la
+# planche en volumes, 20 décembre 2026 ; 12 × 12 et 9 de haut jusque-là). Les meubles gardent leur taille.
+W, D = 8, 8
+# Le décalage de l'objet en train d'être dessiné : un meuble garde ses coordonnées d'origine, et
+# dessine() le pose à sa place dans la pièce
+DECALAGE = [0.0, 0.0]
+# Vrai quand le meuble en train d'être dessiné passe d'un mur à l'autre : ses x deviennent des y
+ECHANGE = [False]
 
 
 def p(x, y, z):
+    if ECHANGE[0]:
+        x, y = y, x
+    x, y = x + DECALAGE[0], y + DECALAGE[1]
     return (OX + (x - y) * C30 * S, OY + (x + y) * 0.5 * S - z * S)
 
 
@@ -104,6 +115,8 @@ def boite(x0, x1, y0, y1, z0, z1, t, r=0.0, bombe=0.0, penche=0.0):
     dessus = [(x0, y0 + s, z1), (x1, y0 + s, z1), (x1, y1 + s, z1), (x0, y1 + s, z1)]
     contour = [(x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y1 + s, z1), (x0, y0 + s, z1), (x1, y0 + s, z1)]
     rf = r * 0.45
+    if ECHANGE[0]:  # tourné vers l'autre mur, la face au soleil et la face à l'ombre changent de place
+        t = (t[0], t[2], t[1])
     return face(contour, t[2], r, bombe) + face(cote, t[2], rf) + face(avant, t[1], rf) + face(dessus, t[0], rf)
 
 
@@ -117,6 +130,14 @@ def ombre_portee(x0, x1, y0, y1, hauteur=2.0, opacite=0.2):
     légère qui s'allonge avec la hauteur du meuble (revu le 19 octobre 2026). Elle est mise de côté
     et peinte avec les autres ombres, sous tous les objets : elle ne tombe que sur le sol."""
     longueur = 0.2 + 0.22 * hauteur
+    if ECHANGE[0]:
+        # Un meuble tourné : l'ombre se calcule sur son emprise réelle, toujours rejetée vers +y
+        ECHANGE[0] = False
+        x0, x1, y0, y1 = y0, y1, x0, x1
+        try:
+            return ombre_portee(x0, x1, y0, y1, hauteur, opacite)
+        finally:
+            ECHANGE[0] = True
     # L'ombre portée suit le moment : le jour, la lumière de la fenêtre ; le soir, un soleil bas qui
     # l'allonge et l'adoucit ; la nuit, elle disparaît (la lumière vient des lampes et de la guirlande)
     OMBRES.append('<g class="vue vue-jour">' + ombre_sol_brute(x0, x1, y0, y1, longueur, opacite * 0.8) + '</g>'
@@ -249,7 +270,6 @@ def pot(sx, sy, w, h, POT=POT):
 def parquet():
     """Le parquet, en aplat : de larges lames de bois miel clair posées en quinconce, trois
     tons tirés au hasard, des joints fins, et quelques traits de veinage."""
-    W, D = 12, 12
     tons_lames = M("parquet")[:3]  # selon l'ensemble : miel doux, ou plus foncé
     rng = random.Random(12)
     out = [face([(0, 0, 0), (W, 0, 0), (W, D, 0), (0, D, 0)], tons_lames[0])]
@@ -281,61 +301,115 @@ def parquet():
 # ---------- La coiffeuse ----------
 
 
-def coiffeuse(meuble, badge):
-    """La coiffeuse, contre le mur de droite, en teck : un bois blond et chaud qui ressort sur le
-    bordeaux, une table à un tiroir, un miroir rond cerclé de chrome, une marguerite et un flacon de parfum ;
-    devant, un tabouret au coussin léopard."""
-    B = M("droite")  # en teck jusqu'au 17 octobre 2026, puis en laque crème
-    x0, x1, y0, y1 = 8.95, 11.65, 0.1, 1.3
-    z_plateau, ep = 2.3 - 1.4 * (1 - N["tasse"]), N["ep"]
-    out = [ombre_portee(x0, x1, y0, y1, 2.4)]
-    # Le miroir, contre le mur, derrière la table
-    xm, ym, zm, rm = (x0 + x1) / 2, 0.3, z_plateau + ep + 1.35, 0.92
-    for px in (xm - 0.75, xm + 0.75):
-        out.append(boite(px - 0.09, px + 0.09, ym - 0.09, ym + 0.09, z_plateau + ep, zm + 0.2, tons(B), r=3))
-    out.append(disque(cercle_y(xm, ym, zm, rm + 0.14), "#8E959D"))
-    out.append(disque(cercle_y(xm + 0.03, ym + 0.01, zm + 0.02, rm + 0.08), CHROME))
-    out.append(disque(cercle_y(xm, ym + 0.02, zm, rm - 0.02), VERRE))
-    a, b = p(xm + 0.15, ym + 0.03, zm + 0.45), p(xm + 0.55, ym + 0.03, zm + 0.05)
-    out.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.8" />')
-    a, b = p(xm + 0.05, ym + 0.03, zm + 0.1), p(xm + 0.25, ym + 0.03, zm - 0.1)
-    out.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.7" />')
-    # Les pieds, la ceinture et son tiroir, le plateau
-    g = N["montant"]
-    for (px, py) in ((x0 + 0.15, y0 + 0.15), (x1 - 0.15 - g, y0 + 0.15), (x0 + 0.15, y1 - 0.15 - g), (x1 - 0.15 - g, y1 - 0.15 - g)):
-        out.append(boite(px, px + g, py, py + g, 0, z_plateau - 0.3, tons(B), r=N["rp"] + 3))
-    out.append(boite(x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, z_plateau - 0.62, z_plateau, tons(B), r=N["rp"] + 1))
-    yf = y1 - 0.1 + 0.005
-    out.append(face([(x0 + 0.5, yf, z_plateau - 0.55), (x1 - 0.5, yf, z_plateau - 0.55), (x1 - 0.5, yf, z_plateau - 0.08), (x0 + 0.5, yf, z_plateau - 0.08)], B["haut"], r=3))
-    # Le bouton du tiroir, rond, en bois (en chrome jusqu'au 17 octobre 2026)
-    out.append(bouton((x0 + x1) / 2, yf + 0.02, z_plateau - 0.31, (B["cote"], B["face"], B["reflet"]), rayon=4.4))
-    out.append(boite(x0 - 0.06, x1 + 0.06, y0, y1 + 0.06, z_plateau, z_plateau + ep, tons(B), r=N["r"] - 1, bombe=N["bombe"]))
-    zh = z_plateau + ep
-    out.append(trait([(x0 + 0.2, y1 + 0.03, zh), (x0 + 1.6, y1 + 0.03, zh)], B["reflet"], 2.2))
-    out.append(trait([(x0 + 1.9, y1 + 0.03, zh), (x1 - 0.2, y1 + 0.03, zh)], B["reflet"], 2.2))
-    out.append(trait([(x1 + 0.05, y0 + 0.2, zh), (x1 + 0.05, y1 - 0.1, zh)], B["reflet"], 2.0, 0.9))
-    out.append(pot_fleur(x1 - 0.45, (y0 + y1) / 2, zh, 1.2))  # à la place des fleurs séchées (18 octobre 2026)
-    out.append(flacon_parfum(x0 + 0.7, (y0 + y1) / 2 + 0.1, zh))  # à la place du plateau rose (19 octobre 2026)
-    # Le tabouret, devant
-    tx0, tx1, ty0, ty1 = 9.75, 10.85, 1.75, 2.65
-    gt = N["tabouret"] + 0.06
-    # Son ombre à lui, plus légère que celle de la table : jusqu'au 20 octobre 2026, l'ombre de la
-    # coiffeuse s'allongeait pour le couvrir, et faisait un grand pavé sombre sous les deux
-    out.append(ombre_portee(tx0 + 0.06, tx1 - 0.06, ty0 + 0.06, ty1 - 0.06, 1.3, 0.15))
-    for (px, py) in ((tx0 + 0.08, ty0 + 0.08), (tx1 - 0.08 - gt, ty0 + 0.08), (tx0 + 0.08, ty1 - 0.08 - gt), (tx1 - 0.08 - gt, ty1 - 0.08 - gt)):
-        out.append(boite(px, px + gt, py, py + gt, 0, 1.1, tons(B), r=N["rp"] + 2))
-    out.append(boite(tx0, tx1, ty0, ty1, 1.1, 1.26, tons(B), r=N["rp"] + 1))
-    out.append(boite_tissu(tx0 + 0.04, tx1 - 0.04, ty0 + 0.04, ty1 - 0.04, 1.26, 1.58, r=N["r"] + 3, bombe=0.03 + 2 * N["bombe"],
-                           motif="pois", silhouette="#C9879A"))
-    out.append(trait([(tx1 - 0.08, ty0 + 0.25, 1.58), (tx1 - 0.08, ty1 - 0.4, 1.58)], "#FFFFFF", 1.8, 0.8))
-    out.append(badge("coiffeuse", (x0 + x1) / 2, 0.3, zm + 1.65))
-    return meuble("coiffeuse", "".join(out))
+# La ronce foncée de la photo de Pauline, choisie pour la coiffeuse (20 décembre 2026 ; le noyer écarté)
+RONCE = dict(haut="#7A5040", face="#5E3B2D", cote="#44291F", fond="#2B1912", reflet="#B88A70")
+CHENILLE = ("#949354", "#7E7D44", "#5F5E32")   # le tabouret, en chenille vert olive (photo de Pauline, 20 décembre 2026)
+HORTENSIA = ("#E3B3C3", "#C98AA2", "#A66A84", "#F2D2DC")
 
+
+def face_avant(T):
+    """Le ton d'une face tournée vers +y : à l'ombre, sauf pour un meuble tourné vers l'autre mur."""
+    return T[1] if ECHANGE[0] else T[2]
+
+
+def cylindre(cx, cy, z0, z1, r, t):
+    """Un volume rond debout : son flanc, éclairé à droite, et son dessus. t : (dessus, soleil, ombre)."""
+    bx, by = p(cx, cy, z0)
+    hx, hy = p(cx, cy, z1)
+    rx, ry = 1.2247 * r * S, 0.7071 * r * S
+    flanc = f'M{hx - rx:.1f} {hy:.1f} L{bx - rx:.1f} {by:.1f} A{rx:.1f} {ry:.1f} 0 0 0 {bx + rx:.1f} {by:.1f} L{hx + rx:.1f} {hy:.1f} Z'
+    lumiere = f'M{hx + rx * 0.1:.1f} {hy + ry:.1f} L{bx + rx * 0.1:.1f} {by + ry:.1f} A{rx:.1f} {ry:.1f} 0 0 0 {bx + rx:.1f} {by:.1f} L{hx + rx:.1f} {hy:.1f} Z'
+    return (f'<path d="{flanc}" fill="{t[2]}" /><path d="{lumiere}" fill="{t[1]}" />'
+            f'<ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" fill="{t[0]}" />')
+
+
+def hortensia(sx, sy, graine):
+    """Une tête d'hortensia : une boule de petites fleurs, plus claires du côté de la fenêtre."""
+    rng = random.Random(graine)
+    out = [f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="9.5" fill="{HORTENSIA[2]}" />']
+    for _ in range(16):
+        a, d = rng.uniform(0, 2 * math.pi), rng.uniform(0, 7.5)
+        x, y = sx + d * math.cos(a), sy + d * math.sin(a) * 0.9
+        c = HORTENSIA[0] if x > sx + 1 else HORTENSIA[1]
+        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rng.uniform(2.4, 3.4):.1f}" fill="{c}" />')
+    out.append(f'<circle cx="{sx + 3.5:.1f}" cy="{sy - 4:.1f}" r="2" fill="{HORTENSIA[3]}" />')
+    return "".join(out)
+
+
+def coiffeuse(meuble, badge):
+    """La coiffeuse, d'après la photo de Pauline (20 décembre 2026) : une console aux montants pleins et aux
+    angles ronds, un plateau peu profond, deux tiroirs dans la ceinture ; au-dessus, accroché au mur, un miroir rond et simple cerclé de chrome (pas de
+    détails dorés, règle de Pauline du 17 octobre 2026), un vase blanc et ses deux hortensias à gauche, une
+    coupelle rouge (le miroir à trois pans de la photo et le flacon de parfum retirés par Pauline) ; devant, un tabouret rond en chenille vert olive sur quatre pieds dodus (photo de Pauline, à la place du pouf crème). Elle remplace la
+    table à un tiroir, son miroir rond et son tabouret à pois. Dessinée contre le mur de droite."""
+    B = RONCE
+    T = tons(B)
+    x0, x1, y0, y1 = 8.95, 11.25, 0.1, 0.85  # 1,1 de profondeur jusqu'au 20 décembre 2026, réduite par Pauline
+    zc, zt, ep, m = 1.55, 2.0, 0.2, 0.2   # le bas de la ceinture, le dessous du plateau, son épaisseur, les montants
+    zh = zt + ep
+    out = [ombre_portee(x0, x1, y0, y1, 2.2, 0.22)]
+    # Le montant du fond, la ceinture et ses deux tiroirs, le montant de devant, le plateau
+    out.append(boite(x0, x0 + m, y0, y1, 0, zt, T, r=N["rp"] + 2))
+    out.append(boite(x0 + m, x1 - m, y0, y1 - 0.04, zc, zt, T, r=2))
+    yf = y1 - 0.04 + 0.005
+    milieu = (x0 + x1) / 2
+    for (a, b) in ((x0 + m + 0.06, milieu - 0.03), (milieu + 0.03, x1 - m - 0.06)):
+        out.append(face([(a, yf, zc + 0.06), (b, yf, zc + 0.06), (b, yf, zt - 0.05), (a, yf, zt - 0.05)], B["face"] if not ECHANGE[0] else B["haut"], r=2, extra=' opacity="0.55"'))
+        out.append(trait([(a + 0.08, yf + 0.002, zt - 0.07), (b - 0.08, yf + 0.002, zt - 0.07)], B["fond"], 1.4, 0.7))
+    out.append(boite(x1 - m, x1, y0, y1, 0, zt, T, r=N["rp"] + 2))
+    out.append(boite(x0, x1, y0, y1, zt, zh, T, r=N["r"], bombe=N["bombe"]))
+    out.append(trait([(x0 + 0.2, y1 + 0.005, zh - 0.02), (x1 - 0.2, y1 + 0.005, zh - 0.02)], B["reflet"], 2.0, 0.8))
+    out.append(trait([(x1 + 0.005, y0 + 0.15, zh - 0.02), (x1 + 0.005, y1 - 0.15, zh - 0.02)], B["reflet"], 2.0, 0.85))
+    out.append(trait([(x1 + 0.005, y1 - 0.12, zt - 0.1), (x1 + 0.005, y1 - 0.12, 0.25)], B["reflet"], 1.6, 0.6))
+    # Vu depuis l'écran, le vase est à gauche et le miroir à droite, quel que soit le mur (Pauline,
+    # 20 décembre 2026) : contre le mur de gauche, la gauche de l'écran est du côté des grands x du meuble
+    tourne = ECHANGE[0]
+    xv = x1 - 0.42 if tourne else x0 + 0.42
+    cm = x0 + 0.85 if tourne else x1 - 0.85
+    sens = 1 if tourne else -1   # les hortensias penchent vers l'extérieur, loin du miroir
+    # Le miroir rond, simple, cerclé de chrome, accroché au mur au-dessus du plateau (Pauline)
+    ym, rm = 0.02, 0.62
+    zm = zh + 0.45 + rm
+    out.append(disque(cercle_y(cm, ym, zm, rm + 0.06), "#8E959D"))
+    out.append(disque(cercle_y(cm + 0.02, ym + 0.01, zm + 0.01, rm + 0.03), CHROME))
+    out.append(disque(cercle_y(cm, ym + 0.02, zm, rm - 0.02), VERRE))
+    for (u0, v0, u1, v1, larg) in ((0.12, 0.3, 0.38, 0.04, 3), (0.05, 0.04, 0.2, -0.11, 2)):
+        a_, b_ = p(cm + u0, ym + 0.03, zm + v0), p(cm + u1, ym + 0.03, zm + v1)
+        out.append(f'<path d="M{a_[0]:.1f} {a_[1]:.1f} L{b_[0]:.1f} {b_[1]:.1f}" stroke="#FFFFFF" stroke-width="{larg}" stroke-linecap="round" opacity="0.75" />')
+    # Le vase blanc et ses deux hortensias
+    yv = 0.42
+    out.append(cylindre(xv, yv, zh, zh + 0.72, 0.11, ("#FBF7F0", "#F2ECE2", "#DCD2C2")))
+    for (dx, haut, graine) in ((sens * 0.36, 1.45, 41), (-sens * 0.14, 1.3, 42)):
+        a, b = p(xv, yv, zh + 0.7), p(xv + dx, yv, zh + 0.7 + haut)
+        sx = 1 if b[0] > a[0] else -1
+        out.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} Q{(a[0] + b[0]) / 2 + sx * 2:.1f} {(a[1] + b[1]) / 2:.1f} {b[0]:.1f} {b[1]:.1f}" stroke="#7E8A55" stroke-width="1.6" fill="none" stroke-linecap="round" />')
+        out.append(f'<path d="M{b[0]:.1f} {b[1] + 10:.1f} q{6 * sx} -1 {9 * sx} 6 q-6 1 -9 -6 Z" fill="#A9895E" />')
+        out.append(hortensia(b[0], b[1], graine))
+    # La coupelle rouge, devant le miroir
+    xc = cm + (0.55 if tourne else -0.55)
+    out.append(disque([(xc + 0.17 * math.cos(a), 0.6 + 0.17 * math.sin(a), zh + 0.02) for a in [2 * math.pi * i / 24 for i in range(24)]], "#B23F3A"))
+    out.append(disque([(xc + 0.01 + 0.11 * math.cos(a), 0.6 + 0.11 * math.sin(a), zh + 0.035) for a in [2 * math.pi * i / 24 for i in range(24)]], "#D9615A"))
+    # Le tabouret, devant, d'après la photo de Pauline (20 décembre 2026, à la place du pouf crème) : quatre
+    # pieds ronds et dodus serrés les uns contre les autres, une assise ronde et bombée, en chenille vert olive
+    px, py = (x0 + x1) / 2, 1.5
+    out.append(ombre_portee(px - 0.4, px + 0.4, py - 0.4, py + 0.4, 1.1, 0.15))
+    e = 0.16
+    for (dx, dy) in ((-e, -e), (e, -e), (-e, e), (e, e)):   # du fond vers l'avant
+        out.append(cylindre(px + dx, py + dy, 0, 0.6, 0.13, CHENILLE))
+    out.append(cylindre(px, py, 0.55, 0.92, 0.42, CHENILLE))
+    out.append(cylindre(px, py, 0.92, 1.0, 0.38, (CHENILLE[0], CHENILLE[0], CHENILLE[1])))
+    sx, sy = p(px, py, 1.0)
+    rng = random.Random(7)
+    for _ in range(14):  # le grain de la chenille, quelques fils plus clairs
+        out.append(f'<circle cx="{sx + rng.uniform(-13, 13):.1f}" cy="{sy + rng.uniform(-5, 5):.1f}" r="0.9" fill="#B4B371" opacity="0.8" />')
+    out.append(f'<path d="M{sx + 3:.1f} {sy - 5:.1f} Q{sx + 11:.1f} {sy - 4:.1f} {sx + 14:.1f} {sy + 1:.1f}" stroke="#C2C184" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8" />')
+    out.append(badge("coiffeuse", cm, ym, zm + rm + 0.9))
+    return meuble("coiffeuse", "".join(out))
 
 # ---------- La fenêtre ----------
 
 
-FENETRE = dict(xa=3.8, xb=6.8, za=3.5, zb=6.9)
+FENETRE = dict(xa=2.5, xb=4.9, za=2.65, zb=5.55)  # centrée sur le mur de droite (Pauline, 20 décembre 2026) ; 2,4 de large au lieu de 3, le cadre à l'aplomb des bouts de l'enfilade, baissée de 0,85 vers elle et décalée de 0,3 vers le coin avec elle (choix de Pauline, 21 décembre 2026)
 
 
 def fenetre():
@@ -444,9 +518,10 @@ def lueurs_nuit_murs():
     for k in range(14):
         z0, z1 = H_MUR - 0.22 * (k + 1), H_MUR - 0.22 * k
         op = 0.1 * (1 - k / 14)
-        out.append(pan_g(0, 12, z0, z1, "#FFD98A", f' opacity="{op:.3f}"') + pan_d(0, 12, z0, z1, "#FFD98A", f' opacity="{op:.3f}"'))
-    for r in (2.6, 2.0, 1.4, 0.9):
-        out.append(face(cercle_mur_g(11.2, 3.0, r), "#FFC977", extra=' opacity="0.1"'))
+        out.append(pan_g(0, D, z0, z1, "#FFD98A", f' opacity="{op:.3f}"') + pan_d(0, W, z0, z1, "#FFD98A", f' opacity="{op:.3f}"'))
+    if DECO:
+        for r in (2.6, 2.0, 1.4, 0.9):
+            out.append(face(cercle_mur_g(11.2, 3.0, r), "#FFC977", extra=' opacity="0.1"'))
     return "".join(out)
 
 
@@ -456,9 +531,9 @@ def lueurs_nuit_sol():
     halos = "".join(face([(0.8 + r * math.cos(a) * 1.2, 11.2 + r * math.sin(a), 0) for a in [2 * math.pi * i / 40 for i in range(40)]],
                         "#FFC977", extra=' opacity="0.1"') for r in (3.4, 2.6, 1.8, 1.1))
     # Et une lumière de plafond qu'on ne voit pas, qui éclaire doucement le milieu de la pièce
-    plafond = "".join(face([(6 + r * math.cos(a), 6 + r * math.sin(a), 0) for a in [2 * math.pi * i / 48 for i in range(48)]],
-                           "#FFD9A0", extra=' opacity="0.1"') for r in (6.5, 5, 3.6))
-    return halos + plafond
+    plafond = "".join(face([(W / 2 + r * math.cos(a), D / 2 + r * math.sin(a), 0) for a in [2 * math.pi * i / 48 for i in range(48)]],
+                           "#FFD9A0", extra=' opacity="0.1"') for r in (W * 0.54, W * 0.42, W * 0.3))
+    return (halos if DECO else "") + plafond
 
 
 def cercle_mur_g(yc, zc, r, n=40):
@@ -504,7 +579,7 @@ def recoins():
     for k in range(5):
         e, op = 0.12 * (k + 1), 0.045
         out.append(pan_g(0, e * 1.2, 0, H_MUR, "#6E4426", f' opacity="{op}"') + pan_d(0, e * 1.2, 0, H_MUR, "#6E4426", f' opacity="{op}"'))
-        out.append(pan_g(0, 12, 0, e * 0.9, "#6E4426", f' opacity="{op}"') + pan_d(0, 12, 0, e * 0.9, "#6E4426", f' opacity="{op}"'))
+        out.append(pan_g(0, D, 0, e * 0.9, "#6E4426", f' opacity="{op}"') + pan_d(0, W, 0, e * 0.9, "#6E4426", f' opacity="{op}"'))
     return "".join(out)
 
 
@@ -513,8 +588,8 @@ def recoins_sol():
     out = []
     for k in range(4):
         e = 0.18 * (k + 1)
-        out.append(face([(0, 0, 0), (12, 0, 0), (12, e, 0), (0, e, 0)], "#6E4426", extra=' opacity="0.035"'))
-        out.append(face([(0, 0, 0), (e, 0, 0), (e, 12, 0), (0, 12, 0)], "#6E4426", extra=' opacity="0.035"'))
+        out.append(face([(0, 0, 0), (W, 0, 0), (W, e, 0), (0, e, 0)], "#6E4426", extra=' opacity="0.035"'))
+        out.append(face([(0, 0, 0), (e, 0, 0), (e, D, 0), (0, D, 0)], "#6E4426", extra=' opacity="0.035"'))
     return "".join(out)
 
 
@@ -542,7 +617,7 @@ def lumiere_fenetre():
 # Le papier peint est un motif posé à plat sur le plan du mur (u le long du mur, v vers le bas).
 
 COULEUR_POIS = "#E9B5BE"  # rose poudré, choisi par Pauline le 18 octobre 2026
-H_MUR = 9.0
+H_MUR = 7.0  # 9 jusqu'au 20 décembre 2026
 
 
 def matrice_mur(cote, z_haut):
@@ -567,9 +642,9 @@ def pan_d(x0, x1, z0, z1, remplissage, extra=""):
 
 def plinthes(couleur="#E9C892", reflet="#F7E2BC"):
     """Les plinthes de bois clair au pied des deux murs, avec leur reflet."""
-    return (pan_g(0, 12, 0, 0.38, couleur) + pan_d(0, 12, 0, 0.38, couleur)
-            + trait([(0.01, 0.1, 0.36), (0.01, 11.9, 0.36)], reflet, 1.6, 0.9)
-            + trait([(0.1, 0.01, 0.36), (11.9, 0.01, 0.36)], reflet, 1.6, 0.9))
+    return (pan_g(0, D, 0, 0.38, couleur) + pan_d(0, W, 0, 0.38, couleur)
+            + trait([(0.01, 0.1, 0.36), (0.01, D - 0.1, 0.36)], reflet, 1.6, 0.9)
+            + trait([(0.1, 0.01, 0.36), (W - 0.1, 0.01, 0.36)], reflet, 1.6, 0.9))
 
 
 def gros_pois_motif(pas=1.2, fond="#F1E4D3", pois="#C9692B", fil_clair="#FFFFFF", fil_sombre="#8A4416"):
@@ -598,7 +673,7 @@ def murs():
     (définitions, dessin)."""
     ident = f"l-pois-{COULEUR_POIS[1:]}"
     defs = motif(ident, "g", 1.2, 1.2, gros_pois_motif(pois=COULEUR_POIS))
-    out = pan_g(0, 12, 0, 9, f"url(#{ident})") + pan_d(0, 12, 0, 9, "#FAF3E8")
+    out = pan_g(0, D, 0, H_MUR, f"url(#{ident})") + pan_d(0, W, 0, H_MUR, "#FAF3E8")
     return defs, out + plinthes(M("gauche")["cote"], M("gauche")["face"])
 
 
@@ -833,55 +908,75 @@ def cintre(y, xm, z_epaule):
     return trait([(xm - 0.42, y, z_epaule - 0.02), (xm, y, z_epaule + 0.14), (xm + 0.42, y, z_epaule - 0.02)], "#E2B47C", 2.2, 1)
 
 
+BEIGE = dict(haut="#EBDCC3", face="#D8C3A2", cote="#BBA27C", fond="#8E7754", tiroir="#E4D2B4", reflet="#FAF0DE")  # un beige sable, qui se distingue du mur crème
+POIGNEE = "#6B4E3A"
+
+
 def dressing_ouvert(meuble, badge):
-    """Le dressing de boutique, d'après la photo de Pauline (19 octobre 2026) : une longue tringle
-    chromée fixée au mur par deux potences, où pendent les vêtements ; dessous, un meuble bas en
-    noyer tout arrondi, à deux tiroirs, sur des pieds en galette ; dessus, une paire de babies.
-    Il remplace le dressing ouvert à montants et sa boîte à chapeau."""
-    B = M("gauche")
-    T = tons(B)
-    dep, y0, y1 = 1.3, 0.8, 3.5  # moins large, et décalé vers l'angle de la pièce (19 octobre 2026)
-    zl, zt = N["pied"], 1.05
-    zr = 4.4                       # la tringle, assez haut pour que les vêtements ne touchent pas le meuble
-    xm = 0.66                      # l'axe des cintres, à distance du mur
-    # L'ombre au mur s'arrête à hauteur du meuble bas : la tringle et les vêtements sont loin du mur
-    # (elle montait à 4,6 jusqu'au 20 octobre 2026, une grande tache sans raison)
-    out = [ombre_portee(0, dep, y0, y1, 1.4), ombre_mur(y1 + 0.08, zt + 0.25, 0.7, 0.06)]
-    # Le meuble bas : ses pieds, son corps arrondi, deux tiroirs à boutons de bois, un plateau qui déborde
-    for (px, py) in ((0.3, y1 - 0.3), (dep - 0.3, y0 + 0.3), (dep - 0.3, y1 - 0.3)):
-        out.append(pied(px, py, zl + 0.04, B))
-    out.append(boite(0, dep, y0, y1, zl, zt, T, r=N["r"] + 5, bombe=N["bombe"]))
-    xf = dep + 0.006
-    for (ya, yb) in ((y0 + 0.2, (y0 + y1) / 2 - 0.06), ((y0 + y1) / 2 + 0.06, y1 - 0.2)):
-        out.append(face([(xf, ya, zl + 0.12), (xf, yb, zl + 0.12), (xf, yb, zt - 0.1), (xf, ya, zt - 0.1)], B["haut"], r=N["r"]))
-        out.append(trait([(xf + 0.002, ya + 0.12, zt - 0.14), (xf + 0.002, yb - 0.12, zt - 0.14)], B["reflet"], 1.4, 0.6))
-        out.append(bouton(xf + 0.02, (ya + yb) / 2, (zl + zt) / 2 + 0.02, (B["cote"], B["face"], B["reflet"]), rayon=4.4))
-    out.append(boite(-0.02, dep + 0.08, y0 - 0.08, y1 + 0.08, zt, zt + 0.2, T, r=N["r"] + 3, bombe=N["bombe"]))
-    zh = zt + 0.2
-    out.append(trait([(dep + 0.07, y0 + 0.15, zh), (dep + 0.07, y1 - 0.2, zh)], B["reflet"], 2.4, 0.9))
-    # La tringle et la potence du fond
+    """Le dressing ouvert, d'après la photo de Pauline (20 décembre 2026) : une tringle chromée fixée au mur
+    par deux bras recourbés, comme les montants de la bibliothèque, sans pieds au sol (Pauline), où pendent
+    les vêtements ; dessous, contre le mur, une commode
+    beige aux tiroirs en grille, sur un socle en retrait ; dessus, la boîte à chapeau. Il remplace le
+    meuble bas en noyer à deux tiroirs et la tringle fixée au mur par des potences. La commode haute à trois
+    rangs et poignées fines, choisie par Pauline ; la commode basse à deux rangs et boutons ronds est écartée."""
+    K = BEIGE
+    T = tons(K)
+    dep, y0, y1 = 1.3, 0.8, 3.5
+    zs, zt, ep = 0.12, 1.55, 0.1   # le socle, le dessus du corps, l'épaisseur du plateau
+    zr = 4.6                             # la tringle, assez haut pour que les vêtements ne touchent pas la commode
+    xm = 0.66                            # l'axe des cintres, à distance du mur
+    ya, yb = y0 + 0.12, y1 - 0.12        # les deux bras qui tiennent la tringle, au-dessus des bords de la commode
     chrome = (CHROME, "#A9AFB5", "#8E959D")
-    out.append(boite(0, xm + 0.06, y0 + 0.1, y0 + 0.2, zr - 0.06, zr + 0.06, chrome, r=2))
-    # La boîte à chapeau, sur le plateau, avant les vêtements qui passent devant elle (19 octobre 2026)
+    out = [ombre_portee(0, dep, y0, y1, 1.6), ombre_mur(yb + 0.06, zt + 0.25, 0.7, 0.06)]
+
+    def bras(y):
+        """Un bras chromé, fixé au mur, qui sort à l'horizontale puis se courbe jusqu'à la tringle, comme
+        la crosse des montants de la bibliothèque."""
+        arc = [(0.12 + (xm - 0.12) * math.sin(a), y, zr + 0.5 * math.cos(a)) for a in [math.pi / 2 * i / 12 for i in range(13)]]
+        return (boite(0.0, 0.12, y - 0.06, y + 0.06, zr + 0.42, zr + 0.58, (CHROMES[2], CHROME, CHROMES[0]), r=1)
+                + trait(arc, "#8E959D", 3.4, 1) + trait(arc[:9], CHROMES[2], 1.2, 0.9))
+
+    # Le bras du fond, avant la commode et les vêtements
+    out.append(bras(ya))
+    # La commode : un socle en retrait, le corps, les tiroirs en grille sur la face au soleil, le plateau
+    out.append(boite(0.04, dep - 0.06, y0 + 0.06, y1 - 0.06, 0, zs, (K["cote"], K["cote"], K["fond"]), r=2))
+    out.append(boite(0, dep, y0, y1, zs, zt, T, r=N["r"], bombe=N["bombe"]))
+    xf = dep + 0.006
+    m, g = 0.08, 0.06
+    cols, rangs = 2, 3
+    larg = (y1 - y0 - 2 * m - (cols - 1) * g) / cols
+    haut = (zt - zs - 2 * m - (rangs - 1) * g) / rangs
+    for r_ in range(rangs):
+        za = zs + m + r_ * (haut + g)
+        for c in range(cols):
+            a = y0 + m + c * (larg + g)
+            b = a + larg
+            out.append(face([(xf, a, za), (xf, b, za), (xf, b, za + haut), (xf, a, za + haut)], K["tiroir"], r=N["rp"] + 1))
+            out.append(trait([(xf + 0.002, a + 0.1, za + haut - 0.04), (xf + 0.002, b - 0.1, za + haut - 0.04)], K["reflet"], 1.3, 0.8))
+            ym, zp = (a + b) / 2, za + haut * 0.7
+            out.append(trait([(xf + 0.004, ym - 0.17, zp), (xf + 0.004, ym + 0.17, zp)], POIGNEE, 2.6, 1))
+    out.append(boite(-0.02, dep + 0.04, y0 - 0.04, y1 + 0.04, zt, zt + ep, T, r=N["rp"] + 2, bombe=N["bombe"]))
+    zh = zt + ep
+    out.append(trait([(dep + 0.045, y0 + 0.12, zh), (dep + 0.045, y1 - 0.12, zh)], K["reflet"], 2.2, 0.9))
+    # La boîte à chapeau, sur le plateau, avant les vêtements qui passent devant elle
     out.append(boite_a_chapeau(0.62, y1 - 0.55, zh, 0.85))
     # Les vêtements, du fond vers l'avant, centrés sur la tringle
     n = len(VETEMENTS)
     crochets = []
     for k, (sorte, longueur, c) in enumerate(VETEMENTS):
-        y = y0 + 0.45 + k * ((y1 - y0 - 0.9) / (n - 1))  # centrés sur la tringle (19 octobre 2026)
-        z_epaule = zr - 0.42  # le vêtement pend sous la tringle, sans la toucher
+        y = y0 + 0.35 + k * ((y1 - y0 - 0.7) / (n - 1))
+        z_epaule = zr - 0.42
         out.append(cintre(y, xm, z_epaule))
         crochets.append(crochet(y, xm, zr, z_epaule))
         out.append(vetement(y, xm - 0.46, xm + 0.46, z_epaule, sorte, longueur, c))
-    # La tringle, par-dessus le bois des cintres : là où elle les croise, elle est devant eux
-    out.append(trait([(xm, y0 + 0.1, zr), (xm, y1 - 0.1, zr)], "#8E959D", 3.4, 1))
-    out.append(trait([(xm, y0 + 0.1, zr + 0.03), (xm, y1 - 0.1, zr + 0.03)], CHROMES[2], 1.2, 0.9))
-    out.extend(crochets)  # seuls les crochets passent devant la tringle (19 octobre 2026)
-    # La potence de devant, par-dessus, puis les chaussures sur le plateau
-    out.append(boite(0, xm + 0.06, y1 - 0.2, y1 - 0.1, zr - 0.06, zr + 0.06, chrome, r=2))
+    # La tringle, par-dessus le bois des cintres, d'un montant à l'autre
+    out.append(trait([(xm, ya - 0.08, zr), (xm, yb + 0.08, zr)], "#8E959D", 3.4, 1))
+    out.append(trait([(xm, ya - 0.08, zr + 0.03), (xm, yb + 0.08, zr + 0.03)], CHROMES[2], 1.2, 0.9))
+    out.extend(crochets)
+    # Le bras de devant, par-dessus tout
+    out.append(bras(yb))
     out.append(badge("dressing", 0.65, (y0 + y1) / 2, zr + 1.0))
     return meuble("dressing", "".join(out))
-
 
 def boite_a_chapeau(x, y, z, taille=1.0, corps=("#F6EEDC", "#E9DCC2"), rayure="#D9C3A0",
                     ruban=("#E58FA8", "#C96F8C")):  # rose poudré, pour trancher sur la robe cobalt (19 octobre 2026)
@@ -952,82 +1047,137 @@ def bobine(x, y, z0, z1, B, r=0.14):
     return "".join(out)
 
 
-def biblio_festons(meuble, badge):
-    """La bibliothèque à bobines : quatre colonnes de bois tourné aux coins, quatre tablettes, pas de fond.
-    Sur les tablettes, des livres debout (les couchés faisaient des piles de pulls) ; dessus, un portrait encadré."""
-    B = M("gauche")
-    T = tons(B)
-    # Décollée du mur de 0,2 et avancée de 0,25 vers le dressing : elle était plaquée au mur et
-    # collée au fauteuil (retour de Pauline, 20 octobre 2026)
-    dx = 0.2
-    dep, y0, y1 = 1.0, 4.45, 7.65
-    ep = 0.2
-    niveaux = (0.4, 1.5, 2.6, 3.7)
-    zh = niveaux[-1] + ep
-    out = [ombre_portee(dx, dx + dep, y0, y1, 4.1, 0.16), ombre_mur(y1, 3.6, 1.0, 0.07)]
-    # Plus de fond : on voit le papier peint entre les livres (19 octobre 2026). Les colonnes sont
-    # posées sur les coins des tablettes ; celles des coins de côté, tout au bord, pour tomber
-    # exactement sur la pointe des planches comme les autres
-    for (cx, cy) in ((dx + 0.14, y0 + 0.14), (dx + 0.03, y1 - 0.03)):
-        out.append(bobine(cx, cy, 0, zh + 0.3, B))
-    yi0, yi1 = y0 + 0.3, y1 - 0.3
-    xa, xb = dx + 0.12, dx + dep - 0.1
-    rangs = [lambda z: livres_debout(xa, xb, yi0, yi0 + 1.5, z, 0.76, 31) + livres_debout(xa, xb, yi0 + 1.85, yi1, z, 0.7, 35),
-             lambda z: livres_debout(xa, xb, yi0 + 0.5, yi1 - 0.4, z, 0.74, 32),
-             lambda z: livres_debout(xa, xb, yi0, yi0 + 1.2, z, 0.74, 34) + livres_debout(xa, xb, yi1 - 0.9, yi1, z, 0.7, 36)]
+BORDEAUX = ("#C2566B", "#9E3B4F", "#7A2A3B")   # l'accent rouge de sa photo, pris dans le bordeaux des coutures du tapis
+
+
+def biblio_colonne(meuble, badge):
+    """La bibliothèque en colonne, d'après la photo de Pauline (20 décembre 2026) : deux montants chromés,
+    comme la barre du dressing, posés au sol devant les tablettes et recourbés vers le mur en haut ; cinq
+    tablettes fines. Dessus, des livres debout et couchés, le portrait encadré au teckel, une plante et un
+    vase bordeaux. Elle remplace la bibliothèque à bobines de bois. Les tablettes en noyer, choisies par
+    Pauline ; les tablettes en métal de sa photo sont écartées (20 décembre 2026)."""
+    T = tons(M("gauche"))
+    reflet = M("gauche")["reflet"]
+    x0, x1, y0, y1 = 0.05, 0.8, 4.0, 5.4
+    ep = 0.12
+    niveaux = (0.5, 1.5, 2.5, 3.5, 4.5)
+    zm, zc = 5.15, 5.45   # le haut des montants, et la crosse qui revient au mur
+    out = [ombre_portee(x0, x1 + 0.1, y0, y1, 4.0, 0.12), ombre_mur(y1, 4.6, 0.8, 0.05)]
     for k, zk in enumerate(niveaux):
-        out.append(boite(dx, dx + dep, y0, y1, zk, zk + ep, T, r=2))  # des coins presque vifs, pour que les planches touchent les colonnes
-        out.append(trait([(dx + dep, y0 + 0.25, zk + ep), (dx + dep, y0 + 1.9, zk + ep)], B["reflet"], 2.0, 0.85))
-        if k < 3:
-            out.append(rangs[k](zk + ep))  # des livres, rien d'autre (19 octobre 2026)
-    for (cx, cy) in ((dx + dep - 0.05, y0 + 0.05), (dx + dep - 0.14, y1 - 0.14)):
-        out.append(bobine(cx, cy, 0, zh + 0.3, B))
-    # Les tablettes restent libres ; dessus, le seul portrait (tri de la déco, 19 octobre 2026)
-    out.append(cadre(dx + 0.45, y1 - 0.85, zh))
-    out.append(badge("bibliotheque", dx + 0.5, (y0 + y1) / 2, zh + 1.7))
+        out.append(boite(x0, x1, y0, y1, zk, zk + ep, T, r=1))
+        out.append(trait([(x1 + 0.004, y0 + 0.08, zk + ep), (x1 + 0.004, y1 - 0.08, zk + ep)], reflet, 1.6, 0.8))
+        z = zk + ep
+        if k == 0:
+            out.append(livres_debout(0.12, 0.7, y0 + 0.15, y0 + 0.85, z, 0.72, 31))
+            for (h0, h1, r) in ((0, 0.2, 0.15), (0.2, 0.4, 0.17), (0.4, 0.58, 0.13)):
+                out.append(cylindre(0.42, y1 - 0.32, z + h0, z + h1, r, BORDEAUX))
+        elif k == 1:
+            zz = z
+            for (j, c) in enumerate((LIVRES[2], LIVRES[0], LIVRES[4 % len(LIVRES)])):
+                out.append(boite(0.14 + j * 0.03, 0.68 - j * 0.02, y0 + 0.12, y0 + 0.72 - j * 0.05, zz, zz + 0.13, c, r=N["r_livre"] * 0.6))
+                zz += 0.13
+            out.append(cadre(0.42, y1 - 0.42, z))
+        elif k == 2:
+            out.append(livres_debout(0.12, 0.7, y0 + 0.12, y1 - 0.12, z, 0.74, 34))
+        elif k == 3:
+            out.append(pot_fleur(0.42, y0 + 0.4, z, 0.9))
+            out.append(livres_debout(0.12, 0.7, y0 + 0.82, y1 - 0.12, z, 0.7, 36))
+        else:
+            out.append(livres_debout(0.18, 0.7, y0 + 0.5, y1 - 0.25, z, 0.58, 33))
+    # Les deux montants, devant les tablettes, et leur crosse jusqu'au mur
+    for y in (y0 + 0.22, y1 - 0.22):
+        out.append(boite(x1 + 0.01, x1 + 0.09, y - 0.04, y + 0.04, 0, zm, (CHROMES[2], CHROME, CHROMES[0]), r=1))
+        arc = [(0.12 + (x1 + 0.05 - 0.12) * math.cos(a), y, zm + (zc - zm) * math.sin(a)) for a in [math.pi / 2 * i / 12 for i in range(13)]]
+        out.append(trait(arc, "#8E959D", 3.4, 1))
+        out.append(trait(arc[:9], CHROMES[2], 1.2, 0.9))
+        out.append(boite(0.0, 0.12, y - 0.05, y + 0.05, zc - 0.06, zc + 0.06, (CHROMES[2], CHROME, CHROMES[0]), r=1))
+    out.append(badge("bibliotheque", 0.45, (y0 + y1) / 2, zc + 0.9))
     return meuble("bibliotheque", "".join(out))
 
+PISTACHE = ("#E6E5B9", "#DAD9A6", "#C4C38E")   # dessus, côté au soleil, façade à l'ombre
+LAMPE_ROSE = ("#F7C6D6", "#EFA7BF", "#D486A0")
+TASSE_BEIGE = ("#F1E7D6", "#E4D5BC", "#C9B698")
+TASSE_BLEUE = ("#D6E6F4", "#BED4EA", "#9DB8D4")
 
-def enfilade_tiroirs(meuble, badge):
-    """Le meuble à tiroirs : un corps en bois tout rond sur des pieds en bobines, trois tiroirs
-    carrés côte à côte, chacun avec son bouton en forme de fleur, d'une couleur différente (six
-    tiroirs d'abord, puis trois empilés) ; un plateau épais, au dessus libre, sous la fenêtre."""
-    B = M("droite")
-    T = tons(B)
-    x0, x1, y0, y1 = 3.1, 7.5, 0.1, 1.3
-    zl, zt = N["pied"], N["pied"] + 1.56  # trois tiroirs carrés côte à côte, sur des pieds en galette (19 octobre 2026)
-    out = [ombre_portee(x0, x1, y0, y1, 2.2, 0.22)]
-    for (px, py) in ((x1 - 0.25, y0 + 0.25), (x0 + 0.25, y1 - 0.25), (x1 - 0.25, y1 - 0.25)):
-        out.append(pied(px, py, zl + 0.04, B))
-    out.append(boite(x0, x1, y0, y1, zl, zt, T, r=N["r"] + 2, bombe=N["bombe"]))
-    yf = y1 + 0.006
-    m, g = 0.14, 0.08
-    larg = (x1 - x0 - 2 * m - 2 * g) / 3
-    haut = zt - zl - 2 * m
-    k = 0
-    for rang in range(1):
-        za = zl + m
-        for col in range(3):
-            a = x0 + m + col * (larg + g)
-            b = a + larg
-            out.append(face([(a, yf, za), (b, yf, za), (b, yf, za + haut), (a, yf, za + haut)], B["paroi"], r=N["rp"] + 2))
-            out.append(trait([(a + 0.1, yf + 0.002, za + haut - 0.05), (b - 0.1, yf + 0.002, za + haut - 0.05)], B["reflet"], 1.4, 0.55))
-            out.append(trait([(a + 0.08, yf + 0.002, za + 0.04), (b - 0.08, yf + 0.002, za + 0.04)], B["fond"], 1.2, 0.35))
-            # Un bouton rond en bois, comme celui de la coiffeuse (des fleurs jusqu'au 18 octobre 2026)
-            out.append(bouton((a + b) / 2, yf + 0.02, za + haut * 0.55, (B["cote"], B["face"], B["reflet"]), rayon=4.6))
-            k += 1
-    ep = N["ep"]
-    out.append(boite(x0 - 0.1, x1 + 0.1, y0, y1 + 0.1, zt, zt + ep, T, r=N["r"], bombe=N["bombe"]))
-    zh = zt + ep
-    out.append(trait([(x0 + 0.2, y1 + 0.13, zh), (x1 - 0.15, y1 + 0.13, zh)], B["reflet"], 2.6, 0.9))
-    out.append(trait([(x1 + 0.11, y0 + 0.2, zh - 0.06), (x1 + 0.11, y1 - 0.1, zh - 0.06)], B["reflet"], 2.0, 0.8))
-    if "radio" in ETAGERE:
-        out.append(radio_retro(x0 + 0.55, x0 + 1.75, y0 + 0.3, y0 + 0.95, zh))
-    if "plante" in ETAGERE:
-        out.append(PLANTES[PLANTE](x1 - 0.85, (y0 + y1) / 2 + 0.1, zh))  # à la place du pothos puis du pilea (19 octobre 2026)
-    out.append(badge("deco", (x0 + x1) / 2, (y0 + y1) / 2, zh + 2.0))
+
+def lampe_champignon(cx, cy, z):
+    """Une lampe champignon rose : un pied rond, une tige, un chapeau en dôme."""
+    t = LAMPE_ROSE
+    out = [cylindre(cx, cy, z, z + 0.05, 0.17, t), cylindre(cx, cy, z + 0.05, z + 0.6, 0.045, t)]
+    bx, by = p(cx, cy, z + 0.58)
+    rx, ry = 1.2247 * 0.34 * S, 0.7071 * 0.34 * S
+    out.append(f'<path d="M{bx - rx:.1f} {by:.1f} A{rx:.1f} {rx * 0.85:.1f} 0 0 1 {bx + rx:.1f} {by:.1f} A{rx:.1f} {ry * 0.55:.1f} 0 0 1 {bx - rx:.1f} {by:.1f} Z" fill="{t[1]}" />')
+    out.append(f'<path d="M{bx + rx * 0.15:.1f} {by - rx * 0.8:.1f} A{rx:.1f} {rx * 0.85:.1f} 0 0 1 {bx + rx:.1f} {by:.1f} L{bx + rx * 0.4:.1f} {by + ry * 0.3:.1f} Z" fill="{t[2]}" opacity="0.55" />')
+    out.append(f'<path d="M{bx - rx * 0.62:.1f} {by - rx * 0.42:.1f} Q{bx - rx * 0.45:.1f} {by - rx * 0.72:.1f} {bx - rx * 0.12:.1f} {by - rx * 0.8:.1f}" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.75" />')
+    return "".join(out)
+
+
+def tasse(cx, cy, z, t):
+    """Une tasse sur sa soucoupe, l'anse du côté de la lumière."""
+    out = [cylindre(cx, cy, z, z + 0.03, 0.19, t), cylindre(cx, cy, z + 0.03, z + 0.24, 0.11, t)]
+    a, b = p(cx + 0.11, cy, z + 0.2), p(cx + 0.11, cy, z + 0.08)
+    out.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} q6 1 5 6 q-1 3 -5 3" stroke="{t[2]}" stroke-width="1.8" fill="none" stroke-linecap="round" />')
+    return "".join(out)
+
+
+def bouilloire(cx, cy, z):
+    """Une bouilloire rétro rose : un corps rond, un couvercle, une anse, un bec."""
+    t = RADIO_ROSE
+    out = [cylindre(cx, cy, z, z + 0.04, 0.2, (CHROME, CHROMES[2], CHROMES[0])),
+           cylindre(cx, cy, z + 0.04, z + 0.5, 0.22, t), cylindre(cx, cy, z + 0.5, z + 0.56, 0.13, t)]
+    a, b = p(cx, cy + 0.2, z + 0.48), p(cx, cy + 0.2, z + 0.12)
+    out.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} C{a[0] + 2:.1f} {a[1] + 2:.1f} {b[0] - 9:.1f} {b[1] - 8:.1f} {b[0]:.1f} {b[1]:.1f}" stroke="{t[2]}" stroke-width="3" fill="none" stroke-linecap="round" />')
+    c, d = p(cx - 0.18, cy - 0.05, z + 0.36), p(cx - 0.34, cy - 0.08, z + 0.48)
+    out.append(f'<path d="M{c[0]:.1f} {c[1]:.1f} L{d[0]:.1f} {d[1]:.1f}" stroke="{t[1]}" stroke-width="3.2" stroke-linecap="round" />')
+    return "".join(out)
+
+
+def commode_metal(meuble, badge):
+    """La commode de la déco, sous la fenêtre, d'après la photo de Pauline (20 décembre 2026) : un meuble
+    modulaire en métal laqué pistache, deux colonnes de deux abattants, un cadre de tubes chromés reliés par
+    des boules, un bouton rond par abattant, un dessus brillant, de petits pieds ; dessus, les objets de la
+    photo, choisis par Pauline : la lampe champignon rose, deux tasses, la bouilloire rose (la radio et les
+    tulipes écartées). Elle remplace l'étagère ouverte. La façade, tournée vers +y, est à l'ombre ; le côté, vers la fenêtre, au soleil."""
+    x0, x1, y0, y1 = 2.85, 5.15, 0.14, 1.18
+    zb, zt = 0.14, 2.0
+    xm, zmil = (x0 + x1) / 2, (zb + zt) / 2
+    tube = (CHROMES[0], 2.6)
+    out = [ombre_portee(x0, x1, y0, y1, 2.0, 0.2)]
+    # Les pieds, puis le corps
+    for (px, py) in ((x0 + 0.03, y1 - 0.03), (xm, y1 - 0.03), (x1 - 0.03, y1 - 0.03), (x1 - 0.03, y0 + 0.03)):
+        out.append(cylindre(px, py, 0, zb, 0.035, (CHROME, CHROMES[2], CHROMES[0])))
+    out.append(boite(x0, x1, y0, y1, zb, zt, PISTACHE, r=2))
+    # Le dessus brillant : un reflet clair, du côté de la fenêtre
+    out.append(face([(x1 - 0.95, y0 + 0.1, zt), (x1 - 0.12, y0 + 0.1, zt), (x1 - 0.12, y0 + 0.45, zt), (x1 - 0.65, y0 + 0.45, zt)], "#FFFFFF", extra=' opacity="0.35"'))
+    # Les boutons, un par abattant, près du haut
+    for xc in ((x0 + xm) / 2, (xm + x1) / 2):
+        for zc in (zt - 0.22, zmil - 0.22):
+            bx, by = p(xc, y1 + 0.01, zc)
+            out.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="2.8" fill="{CHROME}" stroke="{CHROMES[0]}" stroke-width="0.8" />'
+                       f'<circle cx="{bx - 0.7:.1f}" cy="{by - 0.8:.1f}" r="0.9" fill="{CHROMES[2]}" />')
+    # Le cadre de tubes chromés : les arêtes du dessus, la façade, le côté au soleil
+    lignes = [((x0, y0, zt), (x1, y0, zt)), ((x0, y0, zt), (x0, y1, zt))]
+    lignes += [((x0, y1, z), (x1, y1, z)) for z in (zb, zmil, zt)]
+    lignes += [((x1, y0, z), (x1, y1, z)) for z in (zb, zmil, zt)]
+    lignes += [((x, y1, zb), (x, y1, zt)) for x in (x0, xm, x1)]
+    lignes += [((x1, y0, zb), (x1, y0, zt))]
+    for (a, b) in lignes:
+        out.append(trait([a, b], tube[0], tube[1], 1))
+        out.append(trait([a, b], CHROMES[2], 0.8, 0.8))
+    # Les boules, à chaque croisement
+    for (x, y) in ((x0, y1), (xm, y1), (x1, y1), (x1, y0), (x0, y0)):
+        for z in (zb, zmil, zt):
+            if (x, y) == (x0, y0) and z != zt:
+                continue
+            bx, by = p(x, y, z)
+            out.append(f'<circle cx="{bx:.1f}" cy="{by:.1f}" r="2.6" fill="{CHROME}" stroke="{CHROMES[0]}" stroke-width="0.7" />')
+    # Ce qui est posé dessus
+    out.append(lampe_champignon(x0 + 0.45, y0 + 0.5, zt))
+    out.append(tasse(x0 + 1.0, y0 + 0.58, zt, TASSE_BEIGE))
+    out.append(tasse(x0 + 1.35, y0 + 0.8, zt, TASSE_BLEUE))
+    out.append(bouilloire(x1 - 0.3, y0 + 0.42, zt))
+    out.append(badge("deco", xm, (y0 + y1) / 2, zt + 2.0))
     return meuble("deco", "".join(out))
-
 
 ETAGERE = ("radio", "plante")  # la radio et le pothos, choisis par Pauline le 19 octobre 2026
 
@@ -1117,34 +1267,52 @@ def livres_debout(x0, x1, ya, yb, z, haut, graine):
     return "".join(out)
 
 
-def coffre_osier(meuble, badge):
-    """Le coffre en osier : un corps tressé miel, un couvercle bombé cerclé de laque noire, une
-    poignée de cuir noir sur le côté, un linge plié dessus."""
-    V = ROTIN
-    x0, x1, y0, y1 = 10.45, 11.95, 7.7, 10.0
-    z0, zc, zl = 0.16, 1.15, 1.6
-    ym = (y0 + y1) / 2
-    out = [ombre_portee(x0, x1, y0, y1, 2.2, 0.22)]
-    for (px, py) in ((x0 + 0.25, y1 - 0.25), (x1 - 0.25, y0 + 0.25), (x1 - 0.25, y1 - 0.25)):
-        out.append(pied(px, py, z0 + 0.04, M("pieds"), demi=0.1))
-    out.append(boite(x0, x1, y0, y1, z0, zc, tons(V), r=N["r"], bombe=N["bombe"]))
-    # Le tressage : des rangs sur les deux faces visibles, et des montants
-    for k in range(1, 7):
-        zz = z0 + (zc - z0) * k / 7
-        out.append(trait([(x1 + 0.005, y0 + 0.1, zz), (x1 + 0.005, y1 - 0.1, zz)], V["grain"], 1.2, 0.85))
-        out.append(trait([(x0 + 0.1, y1 + 0.005, zz), (x1 - 0.1, y1 + 0.005, zz)], V["fond"], 1.1, 0.6))
-    yy = y0 + 0.25
-    while yy < y1 - 0.15:
-        out.append(trait([(x1 + 0.006, yy, z0 + 0.06), (x1 + 0.006, yy, zc - 0.04)], V["cote"], 1.0, 0.7))
-        yy += 0.3
-    out.append(boite(x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05, zc, zl, tons(V), r=N["r"] + 6, bombe=0.04))
-    # Un bord de couvercle tressé, dans l'osier même
-    out.append(trait([(x1 + 0.055, y0 + 0.05, zc + 0.04), (x1 + 0.055, y1 + 0.02, zc + 0.04)], V["cote"], 3.0, 0.9))
-    out.append(trait([(x0 + 0.05, y1 + 0.055, zc + 0.04), (x1 + 0.03, y1 + 0.055, zc + 0.04)], V["fond"], 3.0, 0.6))
-    out.append(trait([(x1 + 0.03, y0 + 0.25, zl), (x1 + 0.03, y1 - 0.25, zl)], V["reflet"], 2.4, 0.8))
-    out.append(badge("coffre", (x0 + x1) / 2, (y0 + y1) / 2, 3.0))
-    return meuble("coffre", "".join(out))
+# La malle en bordeaux, demandé par Pauline à la place du lilas de sa photo et du rose poudré proposés
+# (20 décembre 2026) : dessus, face au soleil, face à l'ombre, ferrures, reflet
+MALLE = ("#A3445A", "#8A3549", "#682636", "#521C29", "#CF7489")
 
+
+def coffre_malle(meuble, badge):
+    """La malle en métal mat, d'après la photo de Pauline (20 décembre 2026) : un corps droit posé au sol, un
+    couvercle au bord arrondi ; sur la face avant, deux fermoirs et, au milieu, une serrure avec sa poignée
+    rabattue ; une poignée sur chaque côté. Les ferrures sont de la couleur de la malle, un ton plus soutenu.
+    Elle remplace le coffre en osier, en plus petit (Pauline). Dessinée la face avant tournée vers +x."""
+    haut, soleil, ombre, fer, reflet = MALLE
+    T = (haut, soleil, ombre)
+    x0, x1, y0, y1 = 10.6, 11.75, 7.95, 9.65   # 1,5 sur 2,3 et 1,5 de haut avant la retouche de Pauline
+    zc, zl = 0.85, 1.15   # le haut du corps, le haut du couvercle
+    ym = (y0 + y1) / 2
+    avant = ombre if ECHANGE[0] else soleil   # la face avant, qui change de lumière quand la malle change de mur
+    out = [ombre_portee(x0, x1, y0, y1, 1.4, 0.22)]
+    out.append(boite(x0, x1, y0, y1, 0.0, zc, T, r=N["rp"] + 3))
+    out.append(boite(x0 - 0.03, x1 + 0.03, y0 - 0.03, y1 + 0.03, zc, zl, T, r=N["r"] + 2, bombe=0.012))
+    # La lèvre du couvercle et son reflet
+    out.append(trait([(x1 + 0.032, y0 + 0.05, zc + 0.02), (x1 + 0.032, y1 + 0.0, zc + 0.02)], fer, 1.4, 0.55))
+    out.append(trait([(x1 + 0.034, y0 + 0.25, zl - 0.06), (x1 + 0.034, y1 - 0.3, zl - 0.06)], reflet, 2.2, 0.85))
+    xf = x1 + 0.006
+
+    def plaque(ya, yb, za, zb, couleur=haut):
+        return face([(xf, ya, za), (xf, yb, za), (xf, yb, zb), (xf, ya, zb)], couleur, r=2)
+
+    # Les deux fermoirs, à cheval sur le corps et le couvercle
+    for yc in (y0 + 0.26, y1 - 0.26):
+        out.append(plaque(yc - 0.09, yc + 0.09, zc - 0.26, zc + 0.1))
+        out.append(plaque(yc - 0.045, yc + 0.045, zc - 0.21, zc + 0.03, fer))
+        out.append(trait([(xf + 0.002, yc, zc - 0.29), (xf + 0.002, yc, zc - 0.36)], fer, 2.0, 1))
+    # La serrure du milieu, puis la poignée rabattue dessous, sur sa platine
+    out.append(plaque(ym - 0.1, ym + 0.1, zc - 0.04, zc + 0.12))
+    out.append(trait([(xf + 0.003, ym, zc - 0.03), (xf + 0.003, ym + 0.03, zc - 0.22), (xf + 0.003, ym - 0.02, zc - 0.28)], fer, 2.2, 1))
+    out.append(plaque(ym - 0.28, ym + 0.28, zc - 0.5, zc - 0.36))
+    out.append(trait([(xf + 0.004, ym - 0.2, zc - 0.47), (xf + 0.004, ym - 0.2, zc - 0.55), (xf + 0.004, ym + 0.2, zc - 0.55), (xf + 0.004, ym + 0.2, zc - 0.47)], fer, 2.6, 1))
+    # La poignée du côté visible
+    yf = y1 + 0.006
+    xm = (x0 + x1) / 2
+    out.append(face([(xm - 0.2, yf, zc - 0.28), (xm + 0.2, yf, zc - 0.28), (xm + 0.2, yf, zc - 0.12), (xm - 0.2, yf, zc - 0.12)], fer, r=2, extra=' opacity="0.6"'))
+    out.append(trait([(xm - 0.14, yf + 0.002, zc - 0.26), (xm - 0.14, yf + 0.002, zc - 0.38), (xm + 0.14, yf + 0.002, zc - 0.38), (xm + 0.14, yf + 0.002, zc - 0.26)], fer, 2.4, 1))
+    # Le reflet vertical de l'arête avant, du côté de la lumière
+    out.append(trait([(x1 + 0.004, y0 + 0.06, zc - 0.1), (x1 + 0.004, y0 + 0.06, 0.12)], reflet, 1.6, 0.6))
+    out.append(badge("coffre", (x0 + x1) / 2, ym, 2.45))
+    return meuble("coffre", "".join(out))
 
 ORANGE_TISSU = ("#F7B07F", "#F08A4B", "#D16A2E")  # l'orange du fauteuil, adouci par la palette (19 octobre 2026)
 
@@ -1332,7 +1500,9 @@ def grand_tapis(x0, x1, y0, y1):
 
 def decor():
     """La déco cozy : ce qui est posé à plat (tapis, lumière au sol), puis les objets debout avec
-    leur emprise au sol."""
+    leur emprise au sol. Dessinée pour la pièce en 12 × 12 : elle attend d'être revue avec Pauline."""
+    if not DECO:
+        return "", []
     # Un seul grand tapis au milieu de la pièce, à la place des deux petits (Pauline, 17 octobre 2026)
     a_plat = [grand_tapis(2.6, 9.8, 2.9, 9.7), flaque(1.3, 11.0, 66, 38, 0.22)]
     # La plante, à gauche du coffre, un peu en retrait pour ne pas le cacher
@@ -1410,6 +1580,54 @@ def cactus_pot(x, y):
     return "".join(out)
 
 
+CARTON = dict(haut="#E6BE84", face="#D6A465", cote="#B8874C", fond="#8E6634", reflet="#F6DDB0")  # un kraft franc, qui ressort sur le parquet miel
+SCOTCH = ("#F7E9D0", "#E9D6B6")  # le ruban adhésif crème, sur le dessus puis sur la face au soleil
+
+
+def carton_a_ranger(meuble, badge):
+    """Le carton « À ranger », posé au sol au milieu de la pièce : ce qui n'a pas encore de meuble
+    (L1-01, 20 décembre 2026). Un carton de déménagement kraft aux angles ronds, ses deux rabats
+    fermés par un ruban crème qui descend sur la face au soleil, une poignée découpée sur le côté
+    et une petite étiquette."""
+    K = CARTON
+    x0, x1, y0, y1, h = 2.8, 4.1, 4.1, 5.2, 1.0
+    ym, xm = (y0 + y1) / 2, (x0 + x1) / 2
+    out = [ombre_portee(x0, x1, y0, y1, 1.1, 0.2)]
+    out.append(boite(x0, x1, y0, y1, 0.02, h, tons(K), r=N["rp"] + 3, bombe=0.01))
+    # La jointure des deux rabats, le long de x
+    out.append(trait([(x0 + 0.06, ym, h + 0.002), (x1 - 0.04, ym, h + 0.002)], K["fond"], 1.4, 0.7))
+    # Le ruban : sur le dessus, puis il descend sur la face au soleil
+    l = 0.17
+    out.append(face([(x0 + 0.02, ym - l, h + 0.003), (x1, ym - l, h + 0.003), (x1, ym + l, h + 0.003), (x0 + 0.02, ym + l, h + 0.003)], SCOTCH[0], r=2, extra=' opacity="0.92"'))
+    out.append(face([(x1 + 0.004, ym - l, h), (x1 + 0.004, ym + l, h), (x1 + 0.004, ym + l, h - 0.42), (x1 + 0.004, ym - l, h - 0.42)], SCOTCH[1], r=2, extra=' opacity="0.95"'))
+    # La poignée découpée, sur la face à l'ombre
+    zc = h * 0.66
+    out.append(face([(xm + 0.32 * math.cos(a), y1 + 0.004, zc + 0.09 * math.sin(a)) for a in [2 * math.pi * i / 24 for i in range(24)]], K["fond"], extra=' opacity="0.8"'))
+    # L'étiquette, sur la face au soleil, à côté du ruban
+    ya, yb, za, zb = y0 + 0.12, ym - l - 0.1, 0.28, 0.6
+    out.append(face([(x1 + 0.005, ya, za), (x1 + 0.005, yb, za), (x1 + 0.005, yb, zb), (x1 + 0.005, ya, zb)], "#FFFBF5", r=3))
+    for z in (0.5, 0.39):
+        out.append(trait([(x1 + 0.006, ya + 0.06, z), (x1 + 0.006, yb - (0.06 if z > 0.45 else 0.14), z)], "#C9B79C", 1.2, 0.9))
+    # Le reflet sur l'arête du dessus, côté lumière
+    out.append(trait([(x1 + 0.004, y0 + 0.12, h - 0.03), (x1 + 0.004, ym - l - 0.06, h - 0.03)], K["reflet"], 1.8, 0.85))
+    out.append(badge("ranger", xm, ym, h + 1.45))
+    return meuble("ranger", "".join(out))
+
+
+# La déco (fauteuil, table d'appoint, cactus, tapis, guirlande, voilage) n'est plus dessinée : la pièce
+# en 8 × 8 commence par les cinq meubles et le carton, la déco se revoit ensuite avec Pauline (20 décembre 2026)
+DECO = False
+
+# Où chaque meuble se pose dans la pièce en 8 × 8 : le décalage (x, y) appliqué à ses coordonnées
+# d'origine, puis vrai s'il passe d'un mur à l'autre. À gauche, le dressing puis la coiffeuse ; à droite,
+# l'enfilade sous la fenêtre puis la bibliothèque ; la malle devant (choix de Pauline, 21 décembre 2026,
+# parmi sept dispositions)
+PLACES = dict(dressing=(0.0, 0.17, False), bibliotheque=(1.85, 0.0, True), deco=(-0.3, 0.0, False),
+              coiffeuse=(0.0, -3.53, True), coffre=(-4.0, -2.45, False), ranger=(0.6, -0.6, False))
+
+# La bibliothèque en colonne et l'étagère sont dessinées dans la pièce en 8 × 8 : leur décalage est nul
+
+
 def derriere(a, b):
     """Vrai si l'emprise a est entièrement derrière l'emprise b, le long de x ou de y : dans
     notre vue, plus x ou y est grand, plus un objet est proche de nous."""
@@ -1430,6 +1648,11 @@ def ordonner(objets):
     return ordre
 
 
+def contour_sol():
+    """Le contour du parquet, à l'écran."""
+    return [p(0, 0, 0), p(W, 0, 0), p(W, D, 0), p(0, D, 0)]
+
+
 def dessine(meuble, badge):
     """La pièce : les murs et la fenêtre, puis ce qui est posé au sol (tapis, lumière, ombres),
     puis le mobilier et le décor debout, rangés par emprise au sol, en aplats nets."""
@@ -1439,25 +1662,37 @@ def dessine(meuble, badge):
     # L'emprise de chaque meuble, corniche, plateau et tabouret compris
     DEFS.clear()
     motifs_tissu("pois", pois_motif(), 0.9, 0.9, echelle=0.45)  # le léopard, remplacé par des pois le 17 octobre 2026
-    meubles = [((0.0, 1.4, 0.68, 3.6), dressing_ouvert(meuble, badge)),
-               ((3.0, 7.6, 0.1, 1.45), enfilade_tiroirs(meuble, badge)),
-               ((0.2, 1.3, 4.37, 7.73), biblio_festons(meuble, badge)),
-               ((0.35, 1.95, 8.6, 10.6), fauteuil_rose()),
-               ((0.4, 1.2, 10.85, 11.65), table_toupie(0.8, 11.25)),
-               ((8.89, 11.71, 0.1, 2.65), coiffeuse(meuble, badge)),
-               ((10.4, 12.0, 7.65, 10.05), coffre_osier(meuble, badge))]
+
+    def pose(cle, emprise, dessin):
+        dx, dy, e = PLACES[cle]
+        DECALAGE[:], ECHANGE[0] = [dx, dy], e
+        svg = dessin(meuble, lambda c, x, y, z: badge(c, (y if e else x) + dx, (x if e else y) + dy, z))
+        DECALAGE[:], ECHANGE[0] = [0.0, 0.0], False
+        x0, x1, y0, y1 = emprise
+        if e:
+            x0, x1, y0, y1 = y0, y1, x0, x1
+        return ((x0 + dx, x1 + dx, y0 + dy, y1 + dy), svg)
+
+    meubles = [pose("dressing", (0.0, 1.4, 0.6, 3.7), dressing_ouvert),
+               pose("deco", (2.75, 5.25, 0.08, 1.25), commode_metal),
+               pose("bibliotheque", (0.2, 1.3, 3.92, 5.48), biblio_colonne),
+               pose("coiffeuse", (8.89, 11.31, 0.05, 2.0), coiffeuse),
+               pose("coffre", (10.55, 11.8, 7.9, 9.7), coffre_malle),
+               pose("ranger", (2.75, 4.15, 4.05, 5.25), carton_a_ranger)]
+    if DECO:
+        meubles += [((0.35, 1.95, 8.6, 10.6), fauteuil_rose()), ((0.4, 1.2, 10.85, 11.65), table_toupie(0.8, 11.25))]
     tout = ordonner(meubles + debout)
     # Ce qui est posé au sol (tapis, lumière, ombres) est découpé à la forme du parquet : rien ne
     # déborde sur le socle de la pièce
-    sol = [p(0, 0, 0), p(12, 0, 0), p(12, 12, 0), p(0, 12, 0)]
+    sol = contour_sol()
     decoupe = ('<clipPath id="sol-parquet"><polygon points="' + ' '.join(f'{a:.1f},{b:.1f}' for a, b in sol) + '" /></clipPath>')
     papier_defs, papier = murs()
     # Les murs restent lisses, hors du grain de papier : sur les photos de Pauline, ils sont unis
     murs_lisses = "<defs>" + papier_defs + "".join(DEFS) + "</defs>" + papier
-    mur_g = [p(0, 0, 0), p(0, 12, 0), p(0, 12, H_MUR), p(0, 0, H_MUR)]
-    mur_d = [p(0, 0, 0), p(12, 0, 0), p(12, 0, H_MUR), p(0, 0, H_MUR)]
+    mur_g = [p(0, 0, 0), p(0, D, 0), p(0, D, H_MUR), p(0, 0, H_MUR)]
+    mur_d = [p(0, 0, 0), p(W, 0, 0), p(W, 0, H_MUR), p(0, 0, H_MUR)]
     au_mur = (recoins() + ambiance([mur_g, mur_d], lueurs_nuit_murs()) + halo_fenetre() + "".join(OMBRES_MUR)
-              + fenetre() + voilage() + guirlande())
+              + guirlande() + fenetre() + (voilage() if DECO else ""))  # la guirlande, contre le mur, passe derrière la tringle
     # Plus de grain de papier : sur le mobilier, il faisait un pointillé (retour de Pauline, 17 octobre 2026)
     return (murs_lisses + '<g class="piece-illustree">' + au_mur + decoupe
             + '<g clip-path="url(#sol-parquet)">' + recoins_sol() + lumiere_fenetre() + a_plat + ambiance([sol], lueurs_nuit_sol()) + "".join(OMBRES) + '</g>'

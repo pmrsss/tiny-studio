@@ -114,11 +114,20 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 .etoile { animation: scintille 2.6s ease-in-out infinite; }
 /* Les meubles et les objets suivent le moment (19 octobre 2026) : le soir, une lumière chaude et un
    peu plus basse ; la nuit, ils s'assombrissent. Les épingles gardent leur éclat. */
-[data-moment="soir"] .objets { filter: brightness(0.93) sepia(0.14) saturate(1.08); }
-[data-moment="soir"] .objets .badge { filter: brightness(1.07) drop-shadow(0 3px 0 rgba(74, 51, 40, 0.28)); }
-[data-moment="nuit"] .objets { filter: brightness(0.82) sepia(0.28) saturate(1.1); }
-[data-moment="nuit"] .objets .badge { filter: brightness(1.22) saturate(0.95) drop-shadow(0 3px 0 rgba(74, 51, 40, 0.28)); }
+/* Des filtres dessinés dans la pièce (genere_piece.py, TEINTES_MOMENT) : Safari ignore brightness() et sepia()
+   sur un morceau de SVG, et la pièce de l'iPhone est exportée avec le même moteur (21 décembre 2026) */
+[data-moment="soir"] .objets { filter: url(#teinte-soir-objets); }
+[data-moment="soir"] .objets .badge { filter: url(#teinte-soir-badge); }
+[data-moment="nuit"] .objets { filter: url(#teinte-nuit-objets); }
+[data-moment="nuit"] .objets .badge { filter: url(#teinte-nuit-badge); }
 [data-moment="nuit"] .ombre-mur { display: none; }
+/* Le bois et le voile de la fenêtre, le socle et la tranche des murs suivent aussi (21 décembre 2026) */
+[data-moment="soir"] .fenetre-bois { filter: url(#teinte-soir-objets); }
+[data-moment="nuit"] .fenetre-bois { filter: url(#teinte-nuit-fenetre); }
+[data-moment="soir"] .coque { filter: url(#teinte-soir-coque); }
+[data-moment="nuit"] .coque { filter: url(#teinte-nuit-coque); }
+/* La guirlande : les lueurs respirent, les lampes restent fixes */
+.lueur { animation: scintille 4s ease-in-out infinite; }
 .etoile:nth-of-type(2n) { animation-delay: -0.9s; }
 .etoile:nth-of-type(3n) { animation-delay: -1.7s; }
 
@@ -739,7 +748,7 @@ body::after {
   /* Les onglets et la bulle, descendus loin du nom de l'app, un peu au-dessus du centre de la pièce
      (retours de Pauline, 19 octobre 2026) */
   .menu { grid-row: 1 / span 2; align-self: start; margin-top: 90px; }
-  .cadre-piece { max-width: none; width: min(100%, calc((100vh - 110px) * 660 / 676)); justify-self: center; }
+  .cadre-piece { max-width: none; width: min(100%, calc((100vh - 110px) * 458 / 496)); justify-self: center; }
   .pied { display: none; }
 }
 
@@ -779,12 +788,14 @@ body::after {
   /* La pièce prend toute la largeur de l'écran, sans rien couper : rognée au bord de la page, elle
      perdait l'épaisseur du mur de gauche et le coin du socle, et son ombre finissait en ligne droite
      (retour de Pauline sur iPhone, 21 octobre 2026) */
-  .cadre-piece { width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); overflow: visible; }
+  /* Le vide se partage en trois parts égales : le mot d'accueil est à mi-chemin entre le nom et la pièce
+     (Pauline, 21 décembre 2026), et la pièce garde la même distance avec le tiroir */
+  .cadre-piece { flex: none; width: 100vw; margin: 0 calc(50% - 50vw) auto; overflow: visible; }
   .cadre-piece .studio { flex: none; width: 93%; max-width: none; margin: 0 auto; }  /* un peu d'air sur les côtés (retour de Pauline, 21 octobre 2026) */
   /* Le studio vide : un mot en haut, sous le bandeau, à la place de la bulle (en bas, il passait
      sous le bouton « + ») */
   html:not(.vue-boutique) .indice-vide {  /* pour tout studio, vide ou non, depuis le 22 octobre 2026 */
-    display: block; order: -1; margin: 30px 28px 0; text-align: center; text-wrap: balance;
+    display: block; order: -1; margin: auto 28px; text-align: center; text-wrap: balance;
     font: 700 14.5px / 1.45 Nunito, sans-serif; color: var(--brun-doux);
   }
   .indice-vide h2 { margin: 0 0 6px; font: 700 18px / 1.2 Fredoka, Nunito, sans-serif; color: var(--brun); }
@@ -849,8 +860,9 @@ body::after {
 .porte-titre { display: flex; flex-direction: column; gap: 8px; }
 .porte-marque { margin: 0; font: 700 40px / 1 Fredoka, Nunito, sans-serif; color: var(--brun); }
 .porte-accroche { margin: 0; font: 700 15px / 1.4 Nunito, sans-serif; color: var(--brun-doux); }
-.porte-piece { width: 82%; }
-.porte-piece svg { display: block; width: 100%; height: auto; overflow: visible; }  /* ses transitions, phase par phase, sont posées par le script */
+/* Sur un écran court, la maison rétrécit pour que le titre et « Entrer » gardent de l'air */
+.porte-piece { width: min(82%, calc((100dvh - 372px) * 490 / 660)); }
+.porte-piece svg { display: block; width: 100%; height: auto; overflow: visible; transition: filter 0.5s ease; }  /* ses transitions, phase par phase, sont posées par le script */
 .porte-piece * { pointer-events: none; }
 .porte-etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .porte-etapes li { display: flex; align-items: center; gap: 12px; font: 700 14.5px / 1.3 Nunito, sans-serif; color: var(--brun); }
@@ -882,6 +894,11 @@ body::after {
 .porte-piece .ext-sol, .porte-piece .ext-murs, .porte-piece .ext-battant, .porte-piece .ext-marche, .porte-piece .ext-toit {
   transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s ease;
 }
+/* Le socle de la pièce déborde un peu des murs de la façade : il attend qu'elle s'efface */
+.porte:not(.devoile) .porte-piece .coque { opacity: 0; }
+/* La maison est posée par terre, avec ses propres ombres de contact ; l'ombre portée de la pièce, plus
+   basse, la faisait flotter (Pauline, 21 décembre 2026). Elle revient quand la pièce se dévoile */
+.porte:not(.devoile) .porte-piece svg { filter: drop-shadow(0 0 0 rgba(120, 80, 70, 0)); }
 .porte.devoile .ext-toit { transform: translateY(-80px); opacity: 0; }
 .porte.devoile .ext-murs, .porte.devoile .ext-battant, .porte.devoile .ext-marche, .porte.devoile .ext-sol { transform: translateY(60px); opacity: 0; }
 .porte-piece .objets > *, .porte-piece .ombre-mur, .porte-piece [clip-path="url(#sol-parquet)"] [fill="#6E4426"] {
