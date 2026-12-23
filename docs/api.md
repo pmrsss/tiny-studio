@@ -37,7 +37,7 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 | 503 | La boutique répond « trop de demandes » et donne un délai (Shopify) : réessayer dans une minute suffit | `{ "erreur": "site-occupe", "message": "…" }` |
 | 504 | Le site met trop de temps à répondre | `{ "erreur": "delai-depasse", "message": "…" }` |
 
-**Une lecture qui échoue garde le lien (23 décembre 2026).** Sauf pour un lien invalide ou un excès de demandes, la réponse porte aussi `fiche`, avec `lien`, `lienCanonique` et `boutique` : l'envie s'enregistre avec son lien, et rien d'autre n'est deviné.
+**Une lecture qui échoue garde le lien (23 décembre 2026).** Sauf pour un lien invalide ou un excès de demandes, la réponse porte aussi `fiche`, avec `lien`, `lienCanonique`, `boutique` et `marque` : l'envie s'enregistre avec son lien, et rien d'autre n'est deviné. Sur le site d'une marque, `marque` reprend le nom de la boutique (« Zara »), comme quand la page se lit (Pauline, 23 décembre 2026) ; elle reste vide sur un site qui vend plusieurs marques et sur un réseau social.
 
 Les messages sont écrits pour l'utilisateur, sans détail technique. Exemples :
 - 400 : « Ce lien ne fonctionne pas : il doit commencer par https:// »
