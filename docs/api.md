@@ -81,6 +81,8 @@ Réponse `200` :
 
 **Le prix barré (23 novembre 2026).** Quand la boutique déclare le prix d'avant la remise (`priceSpecification` de type `StrikethroughPrice` ou `ListPrice`, Printemps), `prixBarre` le donne et `remise` le pourcentage (« 465 € », « -40 % ») ; sinon les deux restent vides. L'application les garde avec le prix lu, et les retire si le prix est changé à la main. Le champ « Prix » de la fenêtre se cache quand la page donne le prix (Pauline, 23 novembre 2026).
 
+**Le prix barré à l'écran (23 décembre 2026, retour de Pauline).** Beaucoup de boutiques ne déclarent qu'un prix : celui du moment (Zalando, Courir) ou celui d'avant la remise. Dans une page ouverte (menu Partager de Safari, favori), `lirePage(page, lien)` compare donc le prix déclaré aux prix affichés : s'il est affiché à côté d'un prix barré plus haut, il garde ce prix barré ; s'il est lui-même barré, le prix du moment le remplace. Si le prix déclaré n'est pas à l'écran, rien ne change. **Un lien collé reste lu par notre serveur, qui ne voit pas l'écran** : le prix barré n'y vient que si la boutique le déclare.
+
 **Les photos (23 novembre 2026).** `photos` liste les photos de la page, la photo retenue d'abord, sans doublon, huit au plus. Quand il y en a deux ou plus, la fenêtre les montre en vignettes sous le lien, et Pauline touche celle qu'elle garde (variante 1 de `planches/choix-photo.html`) ; le champ de l'adresse de la photo se cache tant que la rangée est là.
 
 ### Comment la fonction lit la page
