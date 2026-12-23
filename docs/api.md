@@ -30,9 +30,14 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 | 400 | `lien` manquant, trop long, pas une adresse web, ou adresse interdite (voir Sécurité) | `{ "erreur": "lien-invalide", "message": "…" }` |
 | 405 | Une autre méthode que `GET` | `{ "erreur": "methode-non-permise" }` |
 | 422 | La page a été lue, mais on n'y trouve aucune information de produit | `{ "erreur": "rien-trouve", "message": "…" }` |
+| 422 | L'article n'est plus en vente : page absente, ou renvoi vers une liste ou l'accueil | `{ "erreur": "article-disparu", "message": "…" }` |
+| 422 | Instagram, TikTok, Facebook ou Threads, qui ne montrent rien sans connexion : la page n'est pas demandée | `{ "erreur": "connexion-demandee", "message": "…" }` |
 | 429 | Trop de demandes depuis la même adresse | `{ "erreur": "trop-de-demandes", "message": "…" }` |
 | 502 | Le site refuse d'être lu (403, page anti-robot) ou répond en erreur | `{ "erreur": "site-refuse", "message": "…" }` |
+| 503 | La boutique répond « trop de demandes » et donne un délai (Shopify) : réessayer dans une minute suffit | `{ "erreur": "site-occupe", "message": "…" }` |
 | 504 | Le site met trop de temps à répondre | `{ "erreur": "delai-depasse", "message": "…" }` |
+
+**Une lecture qui échoue garde le lien (23 décembre 2026).** Sauf pour un lien invalide ou un excès de demandes, la réponse porte aussi `fiche`, avec `lien`, `lienCanonique` et `boutique` : l'envie s'enregistre avec son lien, et rien d'autre n'est deviné.
 
 Les messages sont écrits pour l'utilisateur, sans détail technique. Exemples :
 - 400 : « Ce lien ne fonctionne pas : il doit commencer par https:// »
@@ -67,6 +72,13 @@ Réponse `200` :
 
 `complet` vaut `false` si le nom, la marque, le prix ou la photo manque. L'application remplit ce qu'elle a et laisse les autres champs à compléter.
 
+**Les champs ajoutés pour l'iPhone (L1-05, 23 décembre 2026).** Le web ne s'en sert pas encore.
+- `lienCanonique` : l'adresse qui reconnaît un article déjà rangé. C'est celle que la boutique déclare, avec la couleur ou le modèle du lien, seulement si elle désigne le même article ; sinon le lien nettoyé de ses traceurs. Chez Amazon, seule la référence compte. La règle du lien nettoyé vit aussi dans `LienCanonique.swift` : les deux se changent ensemble, leurs tests ont les mêmes cas.
+- `montant` et `devise` : le prix en nombre, `null` et vide sans prix. La devise reste vide quand la boutique ne la donne pas, même si `prix` s'affiche en euros.
+- `boutique` : le nom du site, pour « chez … ».
+- `disponibilite` : `disponible`, `epuise`, ou vide quand la boutique ne dit rien. Sans variante dans le lien, un article n'est épuisé que si toutes ses variantes le sont.
+- `classement` : `reconnu` quand la catégorie vient de l'article, `repli` quand le meuble n'est qu'une proposition ; l'application peut alors ranger l'envie dans « À ranger ».
+
 **Le prix barré (23 novembre 2026).** Quand la boutique déclare le prix d'avant la remise (`priceSpecification` de type `StrikethroughPrice` ou `ListPrice`, Printemps), `prixBarre` le donne et `remise` le pourcentage (« 465 € », « -40 % ») ; sinon les deux restent vides. L'application les garde avec le prix lu, et les retire si le prix est changé à la main. Le champ « Prix » de la fenêtre se cache quand la page donne le prix (Pauline, 23 novembre 2026).
 
 **Les photos (23 novembre 2026).** `photos` liste les photos de la page, la photo retenue d'abord, sans doublon, huit au plus. Quand il y en a deux ou plus, la fenêtre les montre en vignettes sous le lien, et Pauline touche celle qu'elle garde (variante 1 de `planches/choix-photo.html`) ; le champ de l'adresse de la photo se cache tant que la rangée est là.
@@ -86,6 +98,10 @@ Le prix est rendu au format de l'application (« 29,90 € ») ; une autre devis
 **La photo (Pauline, 19 novembre 2026) : l'article seul d'abord, sinon la photo portée recadrée.** Quand le site donne une photo de l'article seul (packshot) parmi celles du produit, le moteur la prend : chez Zara, ce sont les photos dont le nom finit par « -e1 », « -e2 »… ; chez Zalando, celle dont l'adresse porte « filter=packshot », demandée en 800 pixels de large au lieu des 200 déclarés. À défaut, la photo portée par un mannequin remplit la case de la fiche, cadrée sur le haut, au lieu d'y être réduite en pied. L'application la reconnaît à son adresse (Zara : « -p », « -a1 »…). Un autre site s'ajoute quand la base de liens le montre. **Chez Printemps**, rien ne signale le packshot ni sa place dans la galerie : le moteur rapporte la galerie de la page (`data-product-element="main-media"`), et Pauline choisit la photo (23 novembre 2026). **Place des Tendances** est bâtie de la même façon et suit la même règle (23 novembre 2026).
 
 **Une page sans article ne donne pas de fiche.** Ni produit déclaré, ni prix, et une page qui ne se dit pas produit (`og:type`) : c'est une liste, dont l'image de partage est souvent le logo du site (Zara, « Vestes pour femme », 19 novembre 2026). Le favori le dit et demande d'ouvrir la page d'un seul article.
+
+**Une liste ne donne jamais de fiche (23 décembre 2026).** Un article retiré renvoie souvent vers sa rubrique, que certaines boutiques déclarent comme un produit : Maje donnait « Robes, 195 € », Easypara « Sérums, 2,29 € ». Le moteur compare l'adresse demandée et l'adresse d'arrivée (une référence commune, ou la moitié des mots du nom), et écarte un « produit » sans référence dont les prix vont du simple à plus d'une fois et demie. Un lien raccourci (`amzn.eu`) change de site : il suit les règles du site d'arrivée.
+
+**Les expériences (23 décembre 2026).** Un massage, un atelier ou un billet n'est ni un soin ni un livre : les sites qui en vendent donnent la catégorie `autre`.
 
 **La marque, pas le site.** Sur une marketplace ou un grand magasin en ligne (Vinted, ASOS, Zalando, La Redoute, Veepee, Place des Tendances, Galeries Lafayette, Amazon, Joybuy…), le nom du site n'est pas la marque du produit : une paire de Nike achetée sur ASOS doit être rangée sous « Nike ». D'où trois règles :
 - **La marque vient du produit lui-même** : `brand.name` du JSON-LD, puis `product:brand`, puis le champ « Marque » de l'annonce quand la plateforme en affiche un (Vinted).
@@ -211,6 +227,8 @@ Une fonction qui va lire l'adresse qu'on lui donne peut être détournée (on pa
 9. Une page qui montre aussi des produits suggérés : la fiche rendue est celle du produit du lien.
 10. Un produit d'une marque vendu sur une marketplace (des baskets Nike sur ASOS, un sac d'occasion sur Vinted) : la marque rendue est celle du produit, jamais le nom de la plateforme.
 11. Toute la base de liens : les seuils de la mise au point sont atteints.
+
+Les tests 1 à 10 tournent sans réseau, par `node --test tests/*.test.js` (23 décembre 2026) : `moteur.test.js` pour la lecture, `fonction.test.js` pour les protections, avec un faux réseau. Le test 11 passe par la fonction déployée, `tests/passer-la-base.js`, sur `liens-recus.md` puis sur `liens-segments.md`.
 
 ## Ce que l'API ne fait pas
 
