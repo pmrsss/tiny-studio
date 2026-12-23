@@ -9,11 +9,17 @@ const TAILLE_MAX = 2 * 1024 * 1024;
 const REDIRECTIONS_MAX = 3;
 const DEMANDES_PAR_MINUTE = 30;
 
+// Les pages où une boutique envoie un robot
+const REFUS = /\/[^/]*(error-?_?(403|429)|captcha|blocked|access-?denied|forbidden|challenge)[^/]*(\/|$)/i;
+
 const MESSAGES = {
   "lien-invalide": "Ce lien ne fonctionne pas : il doit commencer par https://",
   "rien-trouve": "Je n'ai pas trouvé d'informations sur cette page. Remplis l'article à la main.",
   "trop-de-demandes": "Trop de demandes d'un coup. Réessaie dans une minute.",
   "site-refuse": "Ce site ne se laisse pas lire. Remplis l'article à la main.",
+  "site-occupe": "Cette boutique reçoit trop de demandes en ce moment. Réessaie dans une minute, ou remplis l'article à la main.",
+  "article-disparu": "La boutique ne montre plus cet article : il n'est peut-être plus en vente. Le lien est gardé : remplis le reste à la main.",
+  "connexion-demandee": "Ce réseau ne montre rien sans connexion. Le lien est gardé : remplis le reste à la main.",
   "delai-depasse": "Ce site met trop de temps à répondre. Remplis l'article à la main."
 };
 
@@ -24,8 +30,12 @@ function reponse(corps, code) {
   });
 }
 
-function erreur(code, nom) {
-  return reponse({ erreur: nom, message: MESSAGES[nom] || "" }, code);
+// Une lecture qui échoue rend quand même ce que le lien dit à lui seul : l'envie s'enregistre avec lui,
+// et rien n'est deviné (L1-05, 23 décembre 2026)
+function erreur(code, nom, lien) {
+  const corps = { erreur: nom, message: MESSAGES[nom] || "" };
+  if (lien) corps.fiche = { lien, lienCanonique: globalThis.TinyMoteur.nettoyerLien(lien), boutique: globalThis.TinyMoteur.nomBoutique("", lien) };
+  return reponse(corps, code);
 }
 
 // Le nombre de demandes par adresse, compté dans la mémoire de l'instance : une approximation, chaque
@@ -47,8 +57,9 @@ function adresseAutorisee(texte) {
   try { url = new URL(texte); } catch (e) { return null; }
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
   if (url.username || url.password) return null;
-  const hote = url.hostname.toLowerCase();
-  if (!hote || hote === "localhost" || hote.endsWith(".localhost") || hote.endsWith(".local") || hote.endsWith(".internal")) return null;
+  // Un nom peut finir par un point (« localhost. ») : il désigne la même machine
+  const hote = url.hostname.toLowerCase().replace(/\.+$/, "");
+  if (!hote || hote === "localhost" || hote.endsWith(".localhost") || hote.endsWith(".local") || hote.endsWith(".internal") || hote.endsWith(".lan") || hote.endsWith(".home.arpa")) return null;
   if (/^[\d.]+$/.test(hote) || hote.includes(":") || hote.startsWith("[")) return null;
   if (!hote.includes(".")) return null;
   if (url.port && url.port !== "80" && url.port !== "443") return null;
@@ -56,6 +67,14 @@ function adresseAutorisee(texte) {
 }
 
 // Lit au plus 2 Mo de la page, et s'arrête là
+// Les vieilles boutiques n'écrivent pas toutes en UTF-8 : l'encodage est dans la réponse ou en tête de page
+function texteDe(octets, type) {
+  const utf8 = new TextDecoder("utf-8").decode(octets);
+  const nom = ((type || "").match(/charset=["']?([\w-]+)/i) || utf8.slice(0, 2048).match(/<meta[^>]+charset=["']?([\w-]+)/i) || [])[1];
+  if (!nom || /^utf-?8$/i.test(nom)) return utf8;
+  try { return new TextDecoder(nom).decode(octets); } catch (e) { return utf8; }
+}
+
 async function lireCorps(r) {
   const lecteur = r.body.getReader();
   const morceaux = [];
@@ -75,7 +94,26 @@ async function lireCorps(r) {
     tout.set(m.subarray(0, reste), position);
     position += Math.min(m.byteLength, reste);
   }
-  return new TextDecoder("utf-8").decode(tout);
+  return texteDe(tout, r.headers.get("content-type"));
+}
+
+// Va chercher une page en suivant elle-même les redirections, trois au plus, chacune revérifiée. Rend
+// l'adresse d'arrivée, ou null quand une redirection mène où il ne faut pas
+async function chercher(depart, signal) {
+  let cible = depart;
+  for (let saut = 0; ; saut++) {
+    const r = await fetch(cible.toString(), {
+      redirect: "manual",
+      signal,
+      // Les boutiques Shopify choisissent la devise d'après le pays du serveur : on demande l'euro et la France
+      headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml", "accept-language": "fr-FR,fr;q=0.9,en;q=0.5", cookie: "cart_currency=EUR; localization=FR" }
+    });
+    if (r.status < 300 || r.status >= 400) return { r, cible };
+    const suite = r.headers.get("location");
+    if (!suite || saut >= REDIRECTIONS_MAX) return null;
+    cible = adresseAutorisee(new URL(suite, cible).toString());
+    if (!cible) return null;
+  }
 }
 
 export async function onRequestGet({ request }) {
@@ -86,31 +124,33 @@ export async function onRequestGet({ request }) {
   if (!lien || lien.length > 2048) return erreur(400, "lien-invalide");
   let cible = adresseAutorisee(lien.trim());
   if (!cible) return erreur(400, "lien-invalide");
+  const moteur = globalThis.TinyMoteur;
+  const recu = cible.toString();
+  if (moteur.demandeConnexion(recu)) return erreur(422, "connexion-demandee", recu);
 
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), DELAI_MS);
   let code = 0;
+  const echec = (numero, nom) => { code = numero; return erreur(numero, nom, recu); };
   try {
-    let r;
-    for (let saut = 0; ; saut++) {
-      r = await fetch(cible.toString(), {
-        redirect: "manual",
-        signal: controle.signal,
-        // Les boutiques Shopify choisissent la devise d'après le pays du serveur : on demande l'euro et la France
-        headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml", "accept-language": "fr-FR,fr;q=0.9,en;q=0.5", cookie: "cart_currency=EUR; localization=FR" }
-      });
-      if (r.status < 300 || r.status >= 400) break;
-      const suite = r.headers.get("location");
-      if (!suite || saut >= REDIRECTIONS_MAX) { code = 502; return erreur(502, "site-refuse"); }
-      cible = adresseAutorisee(new URL(suite, cible).toString());
-      if (!cible) { code = 502; return erreur(502, "site-refuse"); }
-    }
+    const page = await chercher(cible, controle.signal);
+    if (!page) return echec(502, "site-refuse");
+    const r = page.r;
+    cible = page.cible;
     code = r.status;
-    if (r.status === 429 || r.status >= 400) return erreur(502, "site-refuse");
+    if (moteur.demandeConnexion(cible.toString())) return echec(422, "connexion-demandee");
+    // La boutique est là, l'article non
+    if (r.status === 404 || r.status === 410) return echec(422, "article-disparu");
+    // « Trop de demandes » avec un délai à attendre passe tout seul ; sans délai, c'est un écran anti-robot
+    if (r.status === 429 && r.headers.get("retry-after")) return echec(503, "site-occupe");
+    if (r.status >= 400) return echec(502, "site-refuse");
+    // Un refus déguisé en redirection : Joybuy envoie le serveur vers « /error403 » (23 décembre 2026)
+    if (REFUS.test(cible.pathname) && !REFUS.test(new URL(recu).pathname)) return echec(502, "site-refuse");
+    if (moteur.articleDisparu(recu, cible.toString())) return echec(422, "article-disparu");
     const type = r.headers.get("content-type") || "";
-    if (!/text\/html|application\/xhtml/i.test(type)) return erreur(422, "rien-trouve");
+    if (!/text\/html|application\/xhtml/i.test(type)) return echec(422, "rien-trouve");
     const html = await lireCorps(r);
-    let fiche = globalThis.TinyMoteur.lireProduit(html, lien.trim());
+    let fiche = moteur.lireProduit(html, recu, cible.toString());
     // Une boutique Shopify qui répond quand même en dollars : une seconde lecture, en demandant l'euro
     // dans l'adresse (relevé du 19 novembre 2026 : Aest Studios, Caintè, Justine Clenquet)
     if (fiche && fiche.prix && !/€$/.test(fiche.prix) && /\/cdn\/shop\/|cdn\.shopify\.com/.test(html)) {
@@ -118,14 +158,10 @@ export async function onRequestGet({ request }) {
         const enEuros = new URL(cible.toString());
         enEuros.searchParams.set("currency", "EUR");
         enEuros.searchParams.set("country", "FR");
-        const r2 = await fetch(enEuros.toString(), {
-          redirect: "follow",
-          signal: controle.signal,
-          headers: { "user-agent": UA, accept: "text/html", "accept-language": "fr-FR,fr;q=0.9", cookie: "cart_currency=EUR; localization=FR" }
-        });
-        if (r2.ok && adresseAutorisee(r2.url || enEuros.toString())) {
-          const seconde = globalThis.TinyMoteur.lireProduit(await lireCorps(r2), lien.trim());
-          if (seconde && /€$/.test(seconde.prix)) fiche = seconde;
+        const seconde = await chercher(enEuros, controle.signal);
+        if (seconde && seconde.r.ok) {
+          const lue = moteur.lireProduit(await lireCorps(seconde.r), recu, seconde.cible.toString());
+          if (lue && /€$/.test(lue.prix)) { lue.lienCanonique = fiche.lienCanonique; fiche = lue; }
         }
       } catch (e) {
         if (e && e.name === "AbortError") throw e;
@@ -133,13 +169,12 @@ export async function onRequestGet({ request }) {
     }
     if (!fiche) {
       // Une page minuscule sans produit est presque toujours un écran anti-robot
-      return html.length < 6000 ? erreur(502, "site-refuse") : erreur(422, "rien-trouve");
+      return html.length < 6000 ? echec(502, "site-refuse") : echec(422, "rien-trouve");
     }
     return reponse(fiche);
   } catch (e) {
-    if (e && e.name === "AbortError") { code = 504; return erreur(504, "delai-depasse"); }
-    code = 502;
-    return erreur(502, "site-refuse");
+    if (e && e.name === "AbortError") return echec(504, "delai-depasse");
+    return echec(502, "site-refuse");
   } finally {
     clearTimeout(minuterie);
     // Le nom du site et le code de réponse, jamais l'adresse complète ni celle du visiteur

@@ -8,7 +8,7 @@
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-11-24.1";
+  const VERSION = "2026-12-23.2";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -23,14 +23,33 @@
     { cle: "accessoires", meuble: "dressing", mots: ["bijou", "collier", "boucle d'oreille", "boucles d'oreilles", "bague", "bracelet", "montre", "ceinture", "echarpe", "foulard", "bonnet", "chapeau", "casquette", "lunette", "lunettes de soleil", "lunettes de vue", "ring", "necklace", "earring", "jewelry", "jewellery", "scarf", "sunglasses", "glasses", "belt"] },
     { cle: "maquillage", meuble: "coiffeuse", mots: ["maquillage", "rouge a levres", "baume a levres", "baume teinte", "blush", "mascara", "fond de teint", "fard", "palette", "vernis", "gloss", "eyeliner", "anticernes", "enlumineur", "lipstick", "makeup", "concealer", "highlighter"] },
     { cle: "soins-parfums", meuble: "coiffeuse", mots: ["soin", "creme", "serum", "parfum", "eau de parfum", "eau de toilette", "shampooing", "masque", "nettoyant", "huile", "lotion", "gel douche", "baume", "perfume", "fragrance", "skincare", "moisturizer"] },
-    { cle: "deco", meuble: "deco", mots: ["deco", "decoration", "bougie", "vase", "cadre", "affiche", "poster", "coussin", "plaid", "miroir", "lampe", "lampe de table", "lampadaire", "luminaire", "suspension", "vaisselle", "bol", "plat", "plats de service", "assiette", "tasse", "mug", "candle", "mirror", "lamp", "print", "cushion", "throw"] },
+    { cle: "deco", meuble: "deco", mots: ["deco", "decoration", "bougie", "vase", "cadre", "affiche", "poster", "coussin", "plaid", "miroir", "lampe", "lampe de table", "lampadaire", "luminaire", "suspension", "eclairage", "vaisselle", "bol", "plat", "plats de service", "assiette", "tasse", "mug", "candle", "mirror", "lamp", "print", "cushion", "throw"] },
     { cle: "vetements", meuble: "dressing", mots: ["vetement", "robe", "jupe", "pull", "gilet", "chemise", "t-shirt", "tshirt", "top", "jean", "pantalon", "manteau", "veste", "blouson", "legging", "brassiere", "soutien-gorge", "chaussette", "short", "sweat", "hoodie", "cardigan", "blouse", "combinaison", "maillot", "lingerie", "dress", "skirt", "sweater", "shirt", "trousers", "pants", "jacket", "coat", "sock", "bra"] }
   ];
 
   // Les sites multimarques : leur nom n'est jamais la marque d'un produit (contrat, « La marque, pas le site »)
   const PLATEFORMES = ["vinted", "asos", "zalando", "laredoute", "veepee", "placedestendances", "galerieslafayette",
     "amazon", "joybuy", "printemps", "courir", "thecoolrepublic", "sephora", "fnac", "cultura", "bonmarche",
-    "lebonbon", "etsy", "leboncoin", "smallable", "24s", "mytheresa", "farfetch", "ssense", "net-a-porter"];
+    "lebonbon", "etsy", "leboncoin", "smallable", "24s", "mytheresa", "farfetch", "ssense", "net-a-porter",
+    // Ajoutées avec le corpus par segments (L1-05, 23 décembre 2026)
+    "auchan", "cdiscount", "easypara", "atida", "nocibe", "marionnaud", "notino", "madeindesign", "decathlon", "rakuten", "ebay",
+    "backmarket", "vestiairecollective", "manomano", "pinterest", "funbooker", "wecandoo", "tiqets", "getyourguide", "fnacspectacles", "airbnb", "leroymerlin"];
+
+  // Les sites qui vendent des expériences : une séance, un billet, un atelier. Leurs mots (« soin », « book
+  // online ») trompent la recherche de catégorie, et rien de ce qu'ils vendent n'est un objet
+  const EXPERIENCES = ["smartbox", "wonderbox", "funbooker", "wecandoo", "tiqets", "getyourguide", "fnacspectacles",
+    "ticketmaster", "billetreduc", "feverup", "treatwell", "airbnb"];
+
+  // Les réseaux qui ne montrent rien sans connexion : l'envie garde son lien, le reste se remplit à la main
+  const AVEC_CONNEXION = ["instagram.com", "tiktok.com", "facebook.com", "threads.net", "threads.com"];
+
+  // Les paramètres d'une adresse qui désignent une variante (couleur, modèle) : deux couleurs d'un même
+  // sac sont deux envies, le lien canonique les garde. Les autres ne servent pas à reconnaître l'article
+  // quand la boutique déclare elle-même son adresse
+  const PARAMETRES_VARIANTE = ["variant", "v1", "option", "color", "colorid", "colour", "couleur", "id_c", "sku"];
+  const PARAMETRES_SUIVI = ["gclid", "gclsrc", "gbraid", "wbraid", "dclid", "fbclid", "msclkid", "ttclid", "igshid",
+    "igsh", "epik", "srsltid", "awc", "irclickid", "_branch_match_id", "_gl"];
+  const PREFIXES_SUIVI = ["utm_", "mc_", "pk_", "at_"];
 
   // Les règles propres à un site, seulement quand la base de liens montre que les règles générales s'y
   // trompent. Chacune reçoit le HTML et la fiche déjà lue, et la corrige
@@ -38,6 +57,8 @@
     // Aesop déclare « AES » comme marque (essai du favori, 19 novembre 2026)
     "aesop.fr": function (html, fiche) { fiche.marque = "Aesop"; },
     "aesop.com": function (html, fiche) { fiche.marque = "Aesop"; },
+    // Zara Home déclare « zarahome » (essai de Pauline, 23 décembre 2026)
+    "zarahome.com": function (html, fiche) { fiche.marque = "Zara Home"; },
     // The Masie déclare « Thm FR » comme marque (relevé du 19 novembre 2026)
     "themasie.com": function (html, fiche) { fiche.marque = "The Masie"; },
     // Amazon ne déclare ni données de produit ni balises de partage (relevés du 4 et du 19 novembre)
@@ -111,6 +132,25 @@
       if (fiche.image) fiche.image = fiche.image.replace(/([?&]imwidth=)\d+/, "$1800");
     }
   };
+  // Uniqlo écrit le prix dans les données de la page, avec sa promotion (23 décembre 2026)
+  REGLES_SITES["uniqlo.com"] = function (html, fiche) {
+    if (fiche.prix) return;
+    const m = html.match(/"prices":\{"base":\{"currency":\{"code":"([A-Z]{3})"[^}]*\},"value":([\d.]+)\}(?:,"promo":\{"currency":\{"code":"[A-Z]{3}"[^}]*\},"value":([\d.]+)\})?/);
+    if (!m) return;
+    poserPrix(fiche, m[3] || m[2], m[1], m[3] ? m[2] : null);
+  };
+  // Yves Rocher ne déclare aucune photo : elles sont dans les données de sa galerie (23 décembre 2026)
+  REGLES_SITES["yves-rocher.fr"] = function (html, fiche, contexte) {
+    const bloc = capturer(html, /<script[^>]*id="yr-product-gallery-payload[^>]*>([\s\S]*?)<\/script>/i);
+    const galerie = (bloc.match(/"imageUrl":"https:[^"]+"/g) || []).map(function (t) { return decoder(t.slice(12, -1)); });
+    if (!galerie.length) return;
+    if (!fiche.image) fiche.image = galerie[0];
+    contexte.galerie = galerie;
+  };
+  // Pinterest : le titre de l'épingle, sans les mots-clés que le site ajoute après « | »
+  REGLES_SITES["pinterest.com"] = function (html, fiche) {
+    fiche.nom = texteDe(capturer(html, /<title[^>]*>([\s\S]*?)<\/title>/i)).split(" | ")[0].trim() || fiche.nom;
+  };
   // La Fnac nomme ses livres « série : titre de la couverture » : on garde ce qui suit « : » (choix de
   // Pauline, 24 novembre 2026), seulement quand le premier mot qui suit est déjà dans ce qui précède
   // (« ACOTAR »), pour ne pas couper un vrai titre (« Sapiens : Une brève histoire de l'humanité »)
@@ -170,7 +210,11 @@
   }
 
   function typesDe(objet) {
-    return liste(objet && objet["@type"]).map(function (t) { return String(t).replace(/^.*[/#]/, ""); });
+    return liste(objet && objet["@type"]).map(function (t) { 
+      // Cdiscount écrit « product » sans majuscule (23 décembre 2026)
+      const type = String(t).replace(/^.*[/#]/, "");
+      return type.charAt(0).toUpperCase() + type.slice(1);
+    });
   }
 
   function hoteDe(adresse) {
@@ -192,6 +236,106 @@
     } catch (e) {
       return "";
     }
+  }
+
+  function sansPrefixe(hote) { return hote.replace(/^(www\d?|m|fr)\./, ""); }
+
+  function adresseDe(texte) {
+    try {
+      const u = new URL(String(texte).trim());
+      return u.protocol === "https:" || u.protocol === "http:" ? u : null;
+    } catch (e) { return null; }
+  }
+
+  function demandeConnexion(lien) {
+    const u = adresseDe(lien);
+    return Boolean(u) && AVEC_CONNEXION.some(function (h) { return u.hostname === h || u.hostname.endsWith("." + h); });
+  }
+
+  // Le dernier morceau utile d'un chemin : « /p/sac-kat-A6997.html » donne « sac-kat-a6997 »
+  function morceauxDuChemin(u) {
+    let chemin = u.pathname;
+    try { chemin = decodeURIComponent(chemin); } catch (e) { /* chemin mal encodé, gardé tel quel */ }
+    return sansAccents(chemin).toLowerCase().split("/").map(function (m) { return m.replace(/\.[a-z]{3,5}$/, ""); }).filter(Boolean);
+  }
+  function references(u) {
+    return (morceauxDuChemin(u).join("/").match(/[a-z0-9]{5,}/g) || []).filter(function (m) { return (m.match(/\d/g) || []).length >= 4; });
+  }
+
+  // Deux adresses d'un même site mènent-elles au même article ? Elles partagent une référence, ou au moins
+  // la moitié des mots du nom
+  function memeArticle(a, b) {
+    if (a.pathname.replace(/\/+$/, "") === b.pathname.replace(/\/+$/, "")) return true;
+    const refs = references(a), autres = references(b);
+    if (refs.some(function (r) { return autres.indexOf(r) !== -1; })) return true;
+    const mots = function (u) { return (morceauxDuChemin(u).pop() || "").split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2; }); };
+    const deA = mots(a), deB = mots(b);
+    return deA.length > 0 && deA.filter(function (m) { return deB.indexOf(m) !== -1; }).length >= deA.length / 2;
+  }
+
+  // Un article retiré renvoie souvent vers une liste ou l'accueil de la boutique, dont le moteur tirait une
+  // fausse fiche (« Robes, 195 € », Maje, 23 décembre 2026). Un lien raccourci change de site : lui est bon
+  function articleDisparu(lien, finale) {
+    const a = adresseDe(lien), b = adresseDe(finale);
+    if (!a || !b || sansPrefixe(a.hostname) !== sansPrefixe(b.hostname)) return false;
+    // Un lien sans nom ni référence (un lien de partage) ne dit pas quel article il visait
+    const dernier = morceauxDuChemin(a).pop() || "";
+    if (!references(a).length && dernier.split("-").length < 3) return false;
+    return !memeArticle(a, b);
+  }
+
+  // L'adresse d'un article débarrassée de ce qui change d'un partage à l'autre. Même règle que
+  // LienCanonique.swift, dans l'application iPhone : les deux se changent ensemble
+  function nettoyerLien(lien) {
+    const u = adresseDe(lien);
+    if (!u) return "";
+    const gardes = [];
+    u.searchParams.forEach(function (valeur, nom) {
+      const n = nom.toLowerCase();
+      if (PARAMETRES_SUIVI.indexOf(n) === -1 && !PREFIXES_SUIVI.some(function (p) { return n.indexOf(p) === 0; })) gardes.push([nom, valeur]);
+    });
+    return ecrireLien(u, gardes);
+  }
+  function ecrireLien(u, parametres) {
+    const hote = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
+    // Amazon écrit le nom de l'article dans l'adresse ou l'oublie : seule sa référence compte
+    const asin = /^amazon\./.test(hote) && u.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?=\/|$)/i);
+    if (asin) return "https://" + hote + "/dp/" + asin[1].toUpperCase();
+    const tries = parametres.slice().sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; });
+    const suite = tries.map(function (p) { return encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]); }).join("&");
+    return "https://" + hote + u.pathname.replace(/\/+$/, "") + (suite ? "?" + suite : "");
+  }
+
+  // Le lien canonique : l'adresse que la boutique déclare, avec la variante du lien, seulement quand elle
+  // désigne le même article ; sinon le lien nettoyé
+  function lienCanonique(html, lien) {
+    const propre = nettoyerLien(lien), page = adresseDe(lien);
+    if (!page) return "";
+    const balise = (String(html).match(/<link\b[^>]*\brel\s*=\s*["']?canonical\b[^>]*>/i) || [""])[0];
+    const declaree = adresseDe(absolue(capturer(balise, /\bhref\s*=\s*["']([^"']+)["']/i), lien));
+    if (!declaree || sansPrefixe(declaree.hostname) !== sansPrefixe(page.hostname) || declaree.pathname === "/" || !memeArticle(page, declaree)) return propre;
+    const gardes = [], vus = {};
+    [declaree, page].forEach(function (u) {
+      u.searchParams.forEach(function (valeur, nom) {
+        const n = nom.toLowerCase();
+        if (PARAMETRES_VARIANTE.indexOf(n) !== -1 && !vus[n]) { vus[n] = true; gardes.push([nom, valeur]); }
+      });
+    });
+    return ecrireLien(declaree, gardes);
+  }
+
+  // Le nom de la boutique, pour « chez … » : celui qu'elle déclare, sinon celui de son adresse
+  function nomBoutique(html, lien) {
+    // Sans le slogan (« Leroy Merlin - Bricolage, déco, maison, jardin »)
+    const declare = sansMention(chaine(lireBalises(String(html || ""))["og:site_name"])).split(/\s+[-\u2013\u2014|:]\s+/)[0];
+    if (declare && declare.length <= 40 && !/\.[a-z]{2,}$/i.test(declare)) return declare;
+    const site = nomDuSite(hoteDe(lien));
+    return site.charAt(0).toUpperCase() + site.slice(1);
+  }
+
+  // « Maje – Site Officiel » : la mention n'est pas dans le nom
+  function sansMention(nom) {
+    return String(nom || "").replace(/\s*[-\u2013\u2014|:]?\s*(site officiel|boutique officielle|official (site|store|website|online store)|boutique en ligne)\s*$/i, "").trim();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -237,6 +381,58 @@
     return balises;
   }
 
+  // Le produit écrit dans la page elle-même (microdonnées), quand la boutique ne le déclare pas autrement :
+  // Auchan, 23 décembre 2026
+  function lireMicrodonnees(html) {
+    const debut = html.search(/itemtype\s*=\s*["']https?:\/\/schema\.org\/Product["']/i);
+    if (debut === -1) return null;
+    const suite = html.slice(debut, debut + 200000);
+    const lire = function (nom, attributs) {
+      const balise = (suite.match(new RegExp("<[^>]*itemprop\\s*=\\s*[\"']" + nom + "[\"'][^>]*>", "i")) || [""])[0];
+      for (const a of attributs) { const v = capturer(balise, new RegExp("\\b" + a + "\\s*=\\s*\"([^\"]+)\"", "i")); if (v) return decoder(v).trim(); }
+      return "";
+    };
+    const nom = lire("name", ["content"]), prix = lire("price", ["content"]);
+    if (!nom) return null;
+    return { "@type": "Product", name: nom, brand: lire("brand", ["content"]), image: lire("image", ["content", "href", "src"]),
+      offers: prix ? { price: prix, priceCurrency: lire("priceCurrency", ["content"]) } : undefined };
+  }
+
+  // Le produit que la boutique décrit pour ses statistiques (« item_id », « item_name », « price »),
+  // seulement quand sa référence est dans le lien : aucun risque de lire un voisin. Yves Rocher, 23 décembre 2026
+  function lireMesures(html, lien) {
+    const adresse = adresseDe(lien);
+    if (!adresse) return null;
+    const morceaux = morceauxDuChemin(adresse).join("/").split(/[^a-z0-9]+/);
+    const texte = html.replace(/&quot;/g, "\"").replace(/\\"/g, "\"");
+    const motif = /"item_id":"([A-Za-z0-9]{4,})"([^{}]{0,1500})/g;
+    let m;
+    while ((m = motif.exec(texte))) {
+      if (morceaux.indexOf(m[1].toLowerCase()) === -1) continue;
+      const lire = function (cle) { return capturer(m[2], new RegExp("\"" + cle + "\":\"([^\"]+)\"")).replace(/\\u([0-9a-f]{4})/gi, function (t, c) { return String.fromCharCode(parseInt(c, 16)); }); };
+      const nom = lire("item_name"), prix = capturer(m[2], /"price":"?([\d.]+)/);
+      if (!nom) continue;
+      return { "@type": "Product", name: nom, brand: lire("item_brand"), category: [lire("item_category3"), lire("item_category2"), lire("item_category")].filter(Boolean).join(" / "),
+        offers: prix ? { price: prix, priceCurrency: capturer(texte.slice(Math.max(0, m.index - 300), m.index), /"currency":"([A-Z]{3})"/) } : undefined };
+    }
+    return null;
+  }
+
+  // Une liste qui se déclare produit : une fourchette de prix large, sans référence ni offre détaillée
+  // (Maje « Robes » de 195 à 495 €, Easypara « Sérums » de 2,29 à 225,90 €, 23 décembre 2026)
+  function estListe(produit) {
+    if (produit.sku || produit.mpn || produit.productID || produit.gtin || produit.gtin13 || produit.hasVariant) return false;
+    return liste(produit.offers).some(function (o) {
+      return o && !Array.isArray(o.offers) && nombre(o.lowPrice) > 0 && nombre(o.highPrice) >= nombre(o.lowPrice) * 1.5;
+    });
+  }
+
+  // La page se présente-t-elle comme celle d'un article, par son adresse ?
+  function adresseDeProduit(lien) {
+    const u = adresseDe(lien);
+    return Boolean(u) && /\/(p|dp|prd|pin|products?|produits?|items?|listing|prod-[^/]+)\/[^/]+|\/(prod|pr)-[a-z]*\d+/i.test(u.pathname);
+  }
+
   // Le chemin d'une adresse, pour reconnaître le produit du lien parmi ceux de la page
   function chemin(adresse, base) {
     try { const u = new URL(adresse, base); return (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/+$/, "").toLowerCase(); } catch (e) { return ""; }
@@ -263,12 +459,29 @@
     });
     let variante = "";
     try { const u = new URL(lien); variante = u.searchParams.get("variant") || u.searchParams.get("v1") || u.searchParams.get("option") || ""; } catch (e) { /* lien sans paramètres */ }
-    const avecPrix = toutes.filter(function (o) { return o.price !== undefined || o.lowPrice !== undefined || (o.priceSpecification && o.priceSpecification.price !== undefined); });
+    const avecPrix = toutes.filter(function (o) { return o.price !== undefined || o.lowPrice !== undefined || liste(o.priceSpecification).some(function (s) { return s && s.price !== undefined && !estPrixBarre(s); }); });
     if (variante) {
       const exacte = avecPrix.find(function (o) { return (o.url && String(o.url).indexOf(variante) !== -1) || String(o.sku || "") === variante; });
       if (exacte) return exacte;
     }
     return avecPrix[0] || null;
+  }
+
+  // En vente ou épuisé, quand la boutique le dit : l'article n'est épuisé que si toutes ses tailles le sont.
+  // Quand le lien désigne une couleur, seules ses offres comptent (Zara, une offre par taille, 23 décembre 2026)
+  function lireDisponibilite(offres, lien) {
+    const dire = function (o) {
+      const etat = String((o && o.availability) || "");
+      if (/(InStock|LimitedAvailability|OnlineOnly|PreOrder|BackOrder|PreSale)$/i.test(etat)) return "disponible";
+      return /(OutOfStock|SoldOut|Discontinued)$/i.test(etat) ? "epuise" : "";
+    };
+    let toutes = [], id = "";
+    try { const u = new URL(lien); id = u.searchParams.get("variant") || u.searchParams.get("v1") || u.searchParams.get("option") || ""; } catch (e) { /* lien sans paramètres */ }
+    liste(offres).forEach(function (o) { if (o) toutes.push.apply(toutes, Array.isArray(o.offers) ? o.offers : [o]); });
+    const siennes = id ? toutes.filter(function (o) { return String(o.url || "").indexOf(id) !== -1 || String(o.sku || "") === id; }) : [];
+    if (siennes.length) toutes = siennes;
+    const etats = toutes.map(dire).filter(Boolean);
+    return etats.indexOf("disponible") !== -1 ? "disponible" : etats[0] || "";
   }
 
   // Le prix barré, c'est le prix d'avant la remise, que la boutique déclare à côté du prix du moment
@@ -293,12 +506,34 @@
   }
 
   function nombre(montant) {
-    return typeof montant === "number" ? montant : parseFloat(String(montant).replace(/\s/g, "").replace(",", "."));
+    if (typeof montant === "number") return montant;
+    let t = String(montant).replace(/[^\d.,]/g, "");
+    const virgule = t.lastIndexOf(","), point = t.lastIndexOf(".");
+    if (virgule !== -1 && point !== -1) {
+      // Les deux signes : le dernier sépare les centimes (« 1,299.00 » et « 1.299,00 »)
+      t = virgule > point ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+    } else if (/^[1-9]\d{0,2}([.,]\d{3})+$/.test(t)) {
+      t = t.replace(/[.,]/g, "");  // « 1,299 » et « 1.299 » : des milliers, jamais trois décimales
+    } else {
+      t = t.replace(",", ".");
+    }
+    return parseFloat(t);
+  }
+
+  // Le prix d'une fiche, avec son prix barré s'il est plus haut et la remise qu'il donne
+  function poserPrix(fiche, montant, devise, barre) {
+    fiche.prix = formaterPrix(montant, devise);
+    fiche.montant = fiche.prix ? nombre(montant) : null;
+    fiche.devise = fiche.prix ? String(devise || "").toUpperCase() : "";
+    if (fiche.prix && barre && nombre(barre) > nombre(montant)) {
+      fiche.prixBarre = formaterPrix(barre, devise);
+      fiche.remise = "-" + Math.round((1 - nombre(montant) / nombre(barre)) * 100) + " %";
+    }
   }
 
   // « 29.9 EUR » devient « 29,90 € », « 1095 » devient « 1 095 € » ; une autre devise reste écrite telle quelle
   function formaterPrix(montant, devise) {
-    const n = typeof montant === "number" ? montant : parseFloat(String(montant).replace(/\s/g, "").replace(",", "."));
+    const n = Math.round(nombre(montant) * 100) / 100;
     if (!isFinite(n) || n <= 0) return "";
     const entier = Math.floor(n), centimes = Math.round((n - entier) * 100);
     const euros = String(entier).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -340,6 +575,19 @@
     return morceaux.join(" - ").trim();
   }
 
+  // Le nom sans le site à la fin (« Massages à Paris - Smartbox »)
+  function sansSiteALaFin(nom, noms) {
+    const m = String(nom).match(/^(.+?)\s+[|\u2013\u2014-]\s+([^|\u2013\u2014]+)$/);
+    if (!m) return nom;
+    const fin = normaliser(m[2]).replace(/ /g, "");
+    return noms.filter(Boolean).some(function (n) { return normaliser(n).replace(/ /g, "") === fin; }) ? m[1].trim() : nom;
+  }
+
+  // Un nom écrit deux fois de suite (« Sac cabas Santa Croce Big SANTA CROCE BIG Rouge », Printemps)
+  function sansRepetition(nom) {
+    return String(nom).replace(/(^|\s)(\S.{5,}?)\s+\2(?=\s|$)/i, "$1$2");
+  }
+
   // La catégorie : on cherche dans chaque texte, du plus sûr au moins sûr (la catégorie déclarée, le fil
   // d'Ariane, le nom, le titre de partage), et le premier qui répond décide
   function trouverCategorie(textes) {
@@ -372,15 +620,22 @@
   function nomPropre(nom) {
     nom = String(nom || "");
     if (/[A-ZÀ-Þ]{2}/.test(nom) && !/[a-zß-ÿ]/.test(nom)) nom = nom.toLocaleLowerCase("fr-FR");
+    // « iPhone », « eBook » : la minuscule du début fait partie du nom
+    if (/^[a-z][A-Z]/.test(nom)) return nom;
     return nom.charAt(0).toLocaleUpperCase("fr-FR") + nom.slice(1);
   }
 
   // ---------------------------------------------------------------------------------------------
   // La fiche
 
-  function lireProduit(html, lien) {
+  // « finale » : l'adresse où la page a vraiment été lue, après les redirections. Un lien raccourci mène à
+  // un autre site, dont les règles s'appliquent
+  function lireProduit(html, lien, finale) {
     html = String(html || "");
-    const base = lien;
+    const lienRecu = lien;
+    if (finale && articleDisparu(lien, finale)) return null;
+    if (finale && sansPrefixe(hoteDe(finale)) !== sansPrefixe(hoteDe(lien))) lien = finale;
+    const base = finale || lien;
     const hote = hoteDe(lien);
     const site = nomDuSite(hote);
     const plateforme = PLATEFORMES.indexOf(site) !== -1;
@@ -388,6 +643,12 @@
 
     const produits = [], ariane = [];
     lireDonnees(html).forEach(function (bloc) { rassembler(bloc, produits, ariane, 0); });
+    // Une page de liste ne donne pas de fiche, même quand elle se déclare produit
+    if (produits.length && produits.every(estListe)) return null;
+    if (!produits.length) {
+      const trouve = lireMicrodonnees(html) || lireMesures(html, lien);
+      if (trouve) produits.push(trouve);
+    }
     let produit = choisirProduit(produits, lien);
 
     // Une fiche générale et ses variantes : la marque est sur l'une, le prix et la photo sur l'autre
@@ -417,9 +678,9 @@
       return "";
     };
 
-    const titreSite = balises["og:site_name"] || "";
+    const titreSite = sansMention(balises["og:site_name"]);
     const titrePage = texteDe(capturer(html, /<title[^>]*>([\s\S]*?)<\/title>/i));
-    const fiche = { lien: lien, nom: "", marque: "", prix: "", prixBarre: "", remise: "", image: "", photos: [], categorie: "", meuble: "", complet: false };
+    const fiche = { lien: lienRecu, lienCanonique: lienCanonique(html, lien), boutique: nomBoutique(html, lien), nom: "", marque: "", prix: "", montant: null, devise: "", prixBarre: "", remise: "", disponibilite: "", image: "", photos: [], categorie: "", meuble: "", classement: "", complet: false };
 
     // Le nom : celui du produit, sinon le titre de partage, sinon le titre de la page
     fiche.nom = chaine(produit && produit.name) || chaine(groupe && groupe.name);
@@ -434,7 +695,9 @@
     }
     const estLivre = produits.some(function (p) { return typesDe(p).indexOf("Book") !== -1; });
     const auteur = premier(function (s) { return lireMarque(s.author); });
-    if (!fiche.marque && !plateforme && titreSite) fiche.marque = titreSite;
+    fiche.marque = sansMention(fiche.marque);
+    // Un nom de site écrit comme une adresse n'est pas une marque (« www.madeindesign.com », 23 décembre 2026)
+    if (!fiche.marque && !plateforme && titreSite && !/\.[a-z]{2,}$/i.test(titreSite)) fiche.marque = titreSite;
     if (fiche.marque) {
       const m = normaliser(fiche.marque).replace(/ /g, "");
       if (plateforme && (m === site.replace(/-/g, "") || m === normaliser(titreSite).replace(/ /g, ""))) fiche.marque = "";
@@ -443,21 +706,27 @@
     // Le prix
     const offre = choisirOffre([].concat(variante ? liste(variante.offers) : [], produit ? liste(produit.offers) : [], groupe ? liste(groupe.offers) : []), lien);
     const prix = lirePrix(offre);
-    if (prix) fiche.prix = formaterPrix(prix.montant, prix.devise);
+    if (prix) poserPrix(fiche, prix.montant, prix.devise);
+    let offres = [];
+    sources.concat(variantes).forEach(function (s) { offres = offres.concat(liste(s.offers)); });
+    fiche.disponibilite = lireDisponibilite(offres, lien);
     // Le prix barré, s'il dépasse le prix du moment, et la remise qu'il donne (« -40 % »)
     const barre = lirePrixBarre(offre);
     if (fiche.prix && barre && nombre(barre.montant) > nombre(prix.montant)) {
       fiche.prixBarre = formaterPrix(barre.montant, barre.devise || prix.devise);
       fiche.remise = "-" + Math.round((1 - nombre(prix.montant) / nombre(barre.montant)) * 100) + " %";
     }
-    if (!fiche.prix && balises["product:price:amount"]) fiche.prix = formaterPrix(balises["product:price:amount"], balises["product:price:currency"] || balises["og:price:currency"]);
-    if (!fiche.prix && balises["price"]) fiche.prix = formaterPrix(balises["price"], balises["pricecurrency"]);
+    if (!fiche.prix && balises["product:price:amount"]) poserPrix(fiche, balises["product:price:amount"], balises["product:price:currency"] || balises["og:price:currency"]);
+    if (!fiche.prix && balises["price"]) poserPrix(fiche, balises["price"], balises["pricecurrency"]);
 
     // Sans données de produit, le nom vient du titre de partage ou de la page, sans le site ni la marque
     if (nomDuTitre) {
       const noms = [titreSite, site, fiche.marque];
       fiche.nom = nettoyerTitre(balises["og:title"] || "", noms) || nettoyerTitre(titrePage, noms);
+    } else {
+      fiche.nom = sansSiteALaFin(fiche.nom, [titreSite, site, fiche.marque]);
     }
+    fiche.nom = sansRepetition(fiche.nom);
 
     // La photo
     fiche.image = premier(function (s) { return lireImage(s.image, base); }) || absolue(balises["og:image"] || balises["og:image:secure_url"] || balises["twitter:image"], base);
@@ -476,6 +745,7 @@
     });
     const contexte = { images: images, photos: null };
     if (regle) regle(html, fiche, contexte);
+    if (contexte.galerie) contexte.photos = contexte.galerie;
 
     // Les photos de la page, pour choisir celle de l'article (23 novembre 2026) : la photo retenue
     // d'abord, puis les autres de sa liste ou de la galerie, sans doublon, huit au plus
@@ -492,9 +762,15 @@
       return liste(a.itemListElement).map(function (e) { return chaine(e && (e.name || (e.item && e.item.name))); }).reverse().join(" / ");
     }).join(" / ");
     const declaree = premier(function (s) { return chaine(s.category); });
-    const categorie = estLivre ? CATEGORIES[1] : trouverCategorie([declaree, filAriane, fiche.nom, balises["og:title"], titrePage, balises["description"]]);
-    if (categorie) { fiche.categorie = categorie.cle; fiche.meuble = categorie.meuble; }
-    else { fiche.categorie = "autre"; fiche.meuble = "coffre"; }
+    const categorie = estLivre ? CATEGORIES[1] : trouverCategorie([declaree, filAriane, fiche.nom, balises["og:title"], titrePage]);
+    // La description parle souvent d'autre chose que de l'article : elle propose un meuble, sans l'affirmer
+    const devinee = categorie || site === "pinterest" ? null : trouverCategorie([balises["description"]]);
+    // « classement » dit si la catégorie a été reconnue ou si le coffre est un repli : l'application iPhone
+    // peut alors ranger l'envie dans « À ranger » plutôt que d'affirmer un meuble
+    const experience = EXPERIENCES.indexOf(site) !== -1;
+    if (categorie && !experience) { fiche.categorie = categorie.cle; fiche.meuble = categorie.meuble; fiche.classement = "reconnu"; }
+    else if (devinee && !experience) { fiche.categorie = devinee.cle; fiche.meuble = devinee.meuble; fiche.classement = "repli"; }
+    else { fiche.categorie = "autre"; fiche.meuble = "coffre"; fiche.classement = experience ? "reconnu" : "repli"; }
     if (fiche.categorie === "livres" && auteur) fiche.marque = auteur;
 
     // Le nom sans la marque au début, puisqu'elle a son champ (« ZAPA Manteau macey Marron » chez
@@ -505,17 +781,24 @@
       if (reste) fiche.nom = reste;
     }
     fiche.nom = nomPropre(fiche.nom);
+    // La boutique d'une marque s'écrit comme la marque (« Yves Rocher », pas « Yves-rocher »)
+    if (fiche.marque && normaliser(fiche.marque).replace(/[^a-z0-9]/g, "") === site.replace(/[^a-z0-9]/g, "")) fiche.boutique = fiche.marque;
 
     fiche.complet = Boolean(fiche.nom && fiche.marque && fiche.prix && fiche.image);
     // Une page sans produit (une liste, un article retiré qui renvoie ailleurs) ne donne pas de fiche
     if (!fiche.nom || (!produit && !fiche.prix && !fiche.image)) return null;
     // Ni produit déclaré ni prix, sur une page qui ne se dit pas produit : une liste dont l'image de
     // partage est le logo du site (Zara, « Vestes pour femme », 19 novembre 2026)
-    if (!produit && !fiche.prix && !/product|book/i.test(balises["og:type"] || "")) return null;
+    if (!produit && !fiche.prix && !/product|book/i.test(balises["og:type"] || "") && !adresseDeProduit(finale || lien)) return null;
+    // Le montant lu par une règle de site, qui n'écrit que le texte du prix
+    if (fiche.prix && fiche.montant === null) {
+      fiche.montant = nombre(fiche.prix.replace(/[^\d,]/g, ""));
+      fiche.devise = /€$/.test(fiche.prix) ? "EUR" : capturer(fiche.prix, /([A-Z]{3})$/);
+    }
     return fiche;
   }
 
-  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
+  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, articleDisparu: articleDisparu, demandeConnexion: demandeConnexion, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
   racine.TinyMoteur = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
