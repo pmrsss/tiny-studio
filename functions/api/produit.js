@@ -34,8 +34,22 @@ function reponse(corps, code) {
 // et rien n'est deviné (L1-05, 23 décembre 2026)
 function erreur(code, nom, lien) {
   const corps = { erreur: nom, message: MESSAGES[nom] || "" };
-  if (lien) corps.fiche = { lien, lienCanonique: globalThis.TinyMoteur.nettoyerLien(lien), boutique: globalThis.TinyMoteur.nomBoutique("", lien) };
+  if (lien) corps.fiche = Object.assign({ lien, lienCanonique: globalThis.TinyMoteur.nettoyerLien(lien) }, enseigne(lien));
   return reponse(corps, code);
+}
+
+// Les boutiques dont l'adresse seule n'écrit pas bien le nom
+const NOMS = { zarahome: "Zara Home", leroymerlin: "Leroy Merlin", "net-a-porter": "Net-a-Porter" };
+
+// La boutique d'après son adresse. Sur le site d'une marque, c'est aussi la marque : l'envie affiche
+// « ZARA », comme quand la page se lit (Pauline, 23 décembre 2026). Un site qui vend plusieurs marques
+// ou un réseau social ne dit rien de la marque, qui reste vide
+function enseigne(lien) {
+  const moteur = globalThis.TinyMoteur;
+  const site = moteur.nomBoutique("", lien).toLowerCase();
+  const boutique = NOMS[site] || site.split("-").map((mot) => mot.charAt(0).toUpperCase() + mot.slice(1)).join(" ");
+  const sansMarque = moteur.PLATEFORMES.includes(site) || moteur.demandeConnexion(lien) || /^(co|com)$/.test(site);
+  return { boutique, marque: sansMarque ? "" : boutique };
 }
 
 // Le nombre de demandes par adresse, compté dans la mémoire de l'instance : une approximation, chaque
