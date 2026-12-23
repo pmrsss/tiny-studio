@@ -8,7 +8,7 @@
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-12-23.1";
+  const VERSION = "2026-12-23.2";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -33,7 +33,7 @@
     "lebonbon", "etsy", "leboncoin", "smallable", "24s", "mytheresa", "farfetch", "ssense", "net-a-porter",
     // Ajoutées avec le corpus par segments (L1-05, 23 décembre 2026)
     "auchan", "cdiscount", "easypara", "atida", "nocibe", "marionnaud", "notino", "madeindesign", "decathlon", "rakuten", "ebay",
-    "backmarket", "vestiairecollective", "manomano", "pinterest", "funbooker", "wecandoo", "tiqets", "getyourguide", "fnacspectacles", "airbnb"];
+    "backmarket", "vestiairecollective", "manomano", "pinterest", "funbooker", "wecandoo", "tiqets", "getyourguide", "fnacspectacles", "airbnb", "leroymerlin"];
 
   // Les sites qui vendent des expériences : une séance, un billet, un atelier. Leurs mots (« soin », « book
   // online ») trompent la recherche de catégorie, et rien de ce qu'ils vendent n'est un objet
@@ -57,6 +57,8 @@
     // Aesop déclare « AES » comme marque (essai du favori, 19 novembre 2026)
     "aesop.fr": function (html, fiche) { fiche.marque = "Aesop"; },
     "aesop.com": function (html, fiche) { fiche.marque = "Aesop"; },
+    // Zara Home déclare « zarahome » (essai de Pauline, 23 décembre 2026)
+    "zarahome.com": function (html, fiche) { fiche.marque = "Zara Home"; },
     // The Masie déclare « Thm FR » comme marque (relevé du 19 novembre 2026)
     "themasie.com": function (html, fiche) { fiche.marque = "The Masie"; },
     // Amazon ne déclare ni données de produit ni balises de partage (relevés du 4 et du 19 novembre)
@@ -324,7 +326,8 @@
 
   // Le nom de la boutique, pour « chez … » : celui qu'elle déclare, sinon celui de son adresse
   function nomBoutique(html, lien) {
-    const declare = sansMention(chaine(lireBalises(String(html || ""))["og:site_name"]));
+    // Sans le slogan (« Leroy Merlin - Bricolage, déco, maison, jardin »)
+    const declare = sansMention(chaine(lireBalises(String(html || ""))["og:site_name"])).split(/\s+[-\u2013\u2014|:]\s+/)[0];
     if (declare && declare.length <= 40 && !/\.[a-z]{2,}$/i.test(declare)) return declare;
     const site = nomDuSite(hoteDe(lien));
     return site.charAt(0).toUpperCase() + site.slice(1);
@@ -464,17 +467,19 @@
     return avecPrix[0] || null;
   }
 
-  // En vente ou épuisé, quand la boutique le dit. Sans variante dans le lien, l'article n'est épuisé que si
-  // toutes ses variantes le sont
-  function lireDisponibilite(offres, offre, precise) {
+  // En vente ou épuisé, quand la boutique le dit : l'article n'est épuisé que si toutes ses tailles le sont.
+  // Quand le lien désigne une couleur, seules ses offres comptent (Zara, une offre par taille, 23 décembre 2026)
+  function lireDisponibilite(offres, lien) {
     const dire = function (o) {
       const etat = String((o && o.availability) || "");
       if (/(InStock|LimitedAvailability|OnlineOnly|PreOrder|BackOrder|PreSale)$/i.test(etat)) return "disponible";
       return /(OutOfStock|SoldOut|Discontinued)$/i.test(etat) ? "epuise" : "";
     };
-    if (precise) return dire(offre);
-    const toutes = [];
+    let toutes = [], id = "";
+    try { const u = new URL(lien); id = u.searchParams.get("variant") || u.searchParams.get("v1") || u.searchParams.get("option") || ""; } catch (e) { /* lien sans paramètres */ }
     liste(offres).forEach(function (o) { if (o) toutes.push.apply(toutes, Array.isArray(o.offers) ? o.offers : [o]); });
+    const siennes = id ? toutes.filter(function (o) { return String(o.url || "").indexOf(id) !== -1 || String(o.sku || "") === id; }) : [];
+    if (siennes.length) toutes = siennes;
     const etats = toutes.map(dire).filter(Boolean);
     return etats.indexOf("disponible") !== -1 ? "disponible" : etats[0] || "";
   }
@@ -704,7 +709,7 @@
     if (prix) poserPrix(fiche, prix.montant, prix.devise);
     let offres = [];
     sources.concat(variantes).forEach(function (s) { offres = offres.concat(liste(s.offers)); });
-    fiche.disponibilite = lireDisponibilite(offres, offre, /[?&](variant|v1|option)=/.test(lien));
+    fiche.disponibilite = lireDisponibilite(offres, lien);
     // Le prix barré, s'il dépasse le prix du moment, et la remise qu'il donne (« -40 % »)
     const barre = lirePrixBarre(offre);
     if (fiche.prix && barre && nombre(barre.montant) > nombre(prix.montant)) {
