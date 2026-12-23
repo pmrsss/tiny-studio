@@ -9,13 +9,16 @@ const TAILLE_MAX = 2 * 1024 * 1024;
 const REDIRECTIONS_MAX = 3;
 const DEMANDES_PAR_MINUTE = 30;
 
+// Les pages où une boutique envoie un robot
+const REFUS = /\/[^/]*(error-?_?(403|429)|captcha|blocked|access-?denied|forbidden|challenge)[^/]*(\/|$)/i;
+
 const MESSAGES = {
   "lien-invalide": "Ce lien ne fonctionne pas : il doit commencer par https://",
   "rien-trouve": "Je n'ai pas trouvé d'informations sur cette page. Remplis l'article à la main.",
   "trop-de-demandes": "Trop de demandes d'un coup. Réessaie dans une minute.",
   "site-refuse": "Ce site ne se laisse pas lire. Remplis l'article à la main.",
   "site-occupe": "Cette boutique reçoit trop de demandes en ce moment. Réessaie dans une minute, ou remplis l'article à la main.",
-  "article-disparu": "Cet article n'est plus sur le site de la boutique. Le lien est gardé : remplis le reste à la main.",
+  "article-disparu": "La boutique ne montre plus cet article : il n'est peut-être plus en vente. Le lien est gardé : remplis le reste à la main.",
   "connexion-demandee": "Ce réseau ne montre rien sans connexion. Le lien est gardé : remplis le reste à la main.",
   "delai-depasse": "Ce site met trop de temps à répondre. Remplis l'article à la main."
 };
@@ -141,6 +144,8 @@ export async function onRequestGet({ request }) {
     // « Trop de demandes » avec un délai à attendre passe tout seul ; sans délai, c'est un écran anti-robot
     if (r.status === 429 && r.headers.get("retry-after")) return echec(503, "site-occupe");
     if (r.status >= 400) return echec(502, "site-refuse");
+    // Un refus déguisé en redirection : Joybuy envoie le serveur vers « /error403 » (23 décembre 2026)
+    if (REFUS.test(cible.pathname) && !REFUS.test(new URL(recu).pathname)) return echec(502, "site-refuse");
     if (moteur.articleDisparu(recu, cible.toString())) return echec(422, "article-disparu");
     const type = r.headers.get("content-type") || "";
     if (!/text\/html|application\/xhtml/i.test(type)) return echec(422, "rien-trouve");

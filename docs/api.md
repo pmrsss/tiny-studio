@@ -33,7 +33,7 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 | 422 | L'article n'est plus en vente : page absente, ou renvoi vers une liste ou l'accueil | `{ "erreur": "article-disparu", "message": "…" }` |
 | 422 | Instagram, TikTok, Facebook ou Threads, qui ne montrent rien sans connexion : la page n'est pas demandée | `{ "erreur": "connexion-demandee", "message": "…" }` |
 | 429 | Trop de demandes depuis la même adresse | `{ "erreur": "trop-de-demandes", "message": "…" }` |
-| 502 | Le site refuse d'être lu (403, page anti-robot) ou répond en erreur | `{ "erreur": "site-refuse", "message": "…" }` |
+| 502 | Le site refuse d'être lu (403, page anti-robot, renvoi vers une page d'erreur) ou répond en erreur | `{ "erreur": "site-refuse", "message": "…" }` |
 | 503 | La boutique répond « trop de demandes » et donne un délai (Shopify) : réessayer dans une minute suffit | `{ "erreur": "site-occupe", "message": "…" }` |
 | 504 | Le site met trop de temps à répondre | `{ "erreur": "delai-depasse", "message": "…" }` |
 
