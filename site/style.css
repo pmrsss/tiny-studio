@@ -62,7 +62,6 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 /* ---------- L'en-tête ---------- */
 .entete { width: min(1000px, calc(100% - 32px)); margin: 0 auto; padding: 30px 0 0; text-align: center; }
 .marque { margin: 0; font: 700 clamp(38px, 7vw, 56px) / 1.05 Fredoka, Nunito, sans-serif; color: var(--brun); }
-.accroche { margin: 8px 0 0; font-size: 18px; color: var(--brun-doux); }
 
 /* ---------- La scène ---------- */
 .scene { position: relative; width: min(1000px, calc(100% - 32px)); margin: 12px auto 0; flex: 1; }
@@ -158,12 +157,8 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
    et c'est le meuble correspondant qui se soulève dans la pièce */
 .barre-meubles button:active .tuile { transform: translateY(1px) scale(0.95); }
 .barre-meubles .nom { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.barre-meubles .nombre {
-  position: absolute; top: -7px; right: -9px; min-width: 22px; padding: 1px 6px;
-  font-size: 12px; color: #FFFFFF; background: var(--rose); border: 2px solid #FFFFFF;
-  box-shadow: 0 2px 0 rgba(74, 51, 40, 0.25);
-}
-.barre-meubles .nombre.zero { background: #EAD8C6; color: var(--brun-doux); }
+/* Pas de nombre d'articles dans le tiroir : les pastilles de la pièce le disent déjà (Pauline, 24 décembre
+   2026). Il reste lu par les lecteurs d'écran */
 .tuile {
   flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
   display: grid; place-items: center; background: var(--creme);
@@ -185,14 +180,35 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 .fenetre .formulaire-ajout { border: 0; box-shadow: none; padding: 0; background: transparent; }
 .fenetre .ajout-titre { margin: 0 0 14px; font: 700 22px Fredoka, Nunito, sans-serif; }
 
-/* Le bouton « + » (issue n° 5, piste A choisie par Pauline le 20 octobre 2026) : toujours visible dans le
-   coin de l'écran, il ouvre la fenêtre d'un nouvel article */
-.bouton-plus {
-  position: fixed; right: 28px; bottom: 28px; z-index: 39; width: 58px; height: 58px; border-radius: 50%;
-  padding: 0; cursor: pointer; background: var(--rose); border: 3px solid var(--brun); box-shadow: 0 4px 0 var(--brun);
-  display: grid; place-items: center; transition: transform 0.12s ease, box-shadow 0.12s ease;
+/* Les boutons du haut, groupés à droite face au logo, les mêmes sur le web et l'iPhone (Pauline, 24 décembre
+   2026) : la boutique et la recherche dans une capsule crème, puis le « + » rose (issue n° 5), qui ouvre la
+   fenêtre d'un nouvel article. Avec leurs mots quand la place le permet */
+.boutons-haut {
+  --ic-accent: #EE9DB4; --ic-fond: #FFF8EF; --ic-bois: #E2B58C; --ic-trait: var(--brun);
+  position: fixed; right: 32px; top: 18px; z-index: 39; display: flex; gap: 12px;
+  font: 700 16.5px Fredoka, Nunito, sans-serif; color: var(--brun);
 }
-.bouton-plus svg { width: 34px; height: 34px; }
+.capsule {
+  display: flex; height: 52px; padding: 0 5px; border-radius: 99px;
+  background: var(--carte); border: 3px solid var(--brun); box-shadow: 0 4px 0 var(--brun);
+}
+.capsule button {
+  display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; cursor: pointer;
+  border: 0; border-radius: 99px; background: transparent; font: inherit; color: inherit; transition: background-color 0.12s ease;
+}
+.capsule svg { width: 31px; height: 31px; }
+.capsule button:hover { background: var(--rose-pale); }
+.capsule button:active svg { transform: scale(0.92); }
+.capsule button:focus-visible { outline: 3px dashed var(--focus); outline-offset: 1px; }
+/* Rien à chercher tant que le studio est vide : la place va au mot « Ajouter » */
+.studio-vide #bouton-recherche { display: none; }
+.bouton-plus {
+  height: 52px; border-radius: 99px;
+  padding: 0 20px 0 11px; cursor: pointer; background: var(--rose); border: 3px solid var(--brun); box-shadow: 0 4px 0 var(--brun);
+  display: flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.12s ease, box-shadow 0.12s ease;
+  font: 700 16.5px Fredoka, Nunito, sans-serif; color: #FFFFFF;
+}
+.bouton-plus svg { width: 31px; height: 31px; }
 .bouton-plus:hover { transform: translateY(-2px); }
 .bouton-plus:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brun); }
 .bouton-plus:focus-visible { outline: 3px dashed var(--focus); outline-offset: 3px; }
@@ -244,6 +260,29 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 .bouton-selectionner:not([hidden]) + .fermer { margin-left: 0; }
 .ajout[hidden] { display: none; }
 #panneau-titre:focus, #ajout-titre:focus { outline: none; }  /* ils reçoivent le focus à l'ouverture, sans cadre */
+
+/* Toutes les envies (L1-07, 24 décembre 2026) : le champ, les meubles en cases comme dans l'ajout sur
+   iPhone, le tri */
+.recherche[hidden] { display: none; }
+.recherche .champ { margin: 0; }
+.champ-recherche { position: relative; }
+.champ-recherche svg { position: absolute; left: 11px; top: 50%; width: 26px; height: 26px; margin-top: -13px; pointer-events: none; }
+.champ.champ-recherche input { padding: 11px 12px 11px 44px; border-radius: 16px; background: var(--carte); appearance: none; -webkit-appearance: none; }
+.champ.champ-recherche input { text-overflow: ellipsis; }
+.champ-recherche input::placeholder { color: var(--brun-doux); opacity: 1; }
+.filtres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 16px 0 14px; }
+.filtres button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; cursor: pointer; min-width: 0;
+  border: 0; border-radius: 17px; background: transparent; color: var(--brun-doux); font: 800 11px Nunito, sans-serif;
+}
+.filtres .tuile { width: 50px; height: 50px; border-radius: 17px; background: var(--carte); box-shadow: inset 0 0 0 1.5px var(--carte-ombre); }
+.filtres .tuile svg { width: 36px; height: 36px; }
+.filtres button[aria-pressed="true"] { color: var(--brun); }
+.filtres button[aria-pressed="true"] .tuile { background: var(--rose-pale); box-shadow: inset 0 0 0 2.5px var(--rose); }
+.filtres button:focus-visible { outline: 3px dashed var(--focus); outline-offset: 2px; }
+.champ.champ-tri { align-items: flex-end; }
+.champ.champ-tri select { width: auto; padding: 8px 32px 8px 12px; border-color: transparent; background-color: transparent; font: 800 16px Nunito, sans-serif; }
+.recherche + .barre-selection + .annonce + .articles { margin-top: 14px; }
 
 /* Le corps du panneau défile d'un bloc : le formulaire d'ajout, puis les fiches */
 .panneau-corps { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 16px -6px 0; padding: 4px 6px 6px; display: flex; flex-direction: column; }
@@ -361,7 +400,7 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 .bouton-meuble svg { width: 22px; height: 22px; }
 .bouton-meuble:hover { border-color: var(--rose); }
 .bouton-meuble:focus-visible { outline: 3px dashed var(--focus); outline-offset: 2px; }
-/* Le navigateur refuse d'enregistrer : un message discret sous l'accroche */
+/* Le navigateur refuse d'enregistrer : un message discret sous le logo */
 .alerte-stockage { margin: 8px auto 0; max-width: 34em; font: 700 13px Nunito, sans-serif; color: var(--rose-texte); }
 .vignette-neutre { width: 56% !important; height: 56% !important; opacity: 0.45; }
 /* L'annonce pour les lecteurs d'écran : invisible à l'œil */
@@ -472,13 +511,14 @@ a.article-texte:focus-visible { outline: 3px dashed var(--focus); outline-offset
   .barre-meubles button { flex: 1 1 0; width: auto; min-width: 0; font-size: 10.5px; padding: 6px 1px 3px; }
   .barre-meubles .tuile { width: 44px; height: 44px; border-radius: 15px; }
   .barre-meubles .tuile svg { width: 32px; height: 32px; }
-  .barre-meubles .nombre { right: -7px; font-size: 11px; min-width: 20px; padding: 0 5px; }
   .pied { margin-bottom: 110px; }
   /* Le panneau monte du bas de l'écran */
   .panneau {
     margin: auto 0 0; width: 100%; height: fit-content; max-height: 85vh;
     border-radius: 28px 28px 0 0; padding: 22px 16px 16px;
   }
+  /* Pendant la recherche, le panneau garde sa hauteur : le champ ne descend pas quand la liste raccourcit */
+  .panneau.toutes { height: 85vh; }
   /* L'en-tête du meuble sur téléphone (18 décembre 2026) : la pastille et le titre rapetissent pour que
      « La commode déco » ou « Le coffre fourre-tout » tienne sur deux lignes au plus, à côté de « Sélectionner » */
   .panneau-haut { gap: 12px; }
@@ -553,41 +593,17 @@ body::after {
 .ciel-bas { stop-color: var(--ciel-2); }
 
 /* =====================================================================
-   LES ONGLETS ET LA BULLE
-   Une colonne d'onglets à gauche, comme dans un jeu, et une bulle cousue qui
-   change de contenu : l'accueil, les styles de décoration, puis la boutique.
+   LA CARTE DES MEUBLES
+   Une carte cousue, à gauche du studio, sur ordinateur.
    ===================================================================== */
 .scene { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 0 10px; align-items: start; }
 /* Le cadrage est serré sur la pièce depuis le 19 octobre 2026 : 610 px gardent sa taille d'avant sur ordinateur */
 .cadre-piece { width: 100%; max-width: 610px; margin: 0; grid-column: 2; grid-row: 1 / span 2; }
-/* L'espace entre les onglets et la bulle, élargi le 19 octobre 2026 (retour de Pauline) */
-.menu { grid-column: 1; grid-row: 1; display: flex; align-items: flex-start; gap: 28px; margin-top: 70px; position: relative; z-index: 2; }
+.menu { grid-column: 1; grid-row: 1; position: relative; z-index: 2; }
 
-/* Les onglets : des tuiles épaisses. Celle qui est choisie s'allume et avance vers la bulle */
-.onglets { display: flex; flex-direction: column; gap: 12px; }
-.onglet {
-  --ic-accent: #E7BFCC; --ic-fond: #F7EFE5; --ic-bois: #E3CBB5; --ic-trait: #9A7E6A;
-  width: 58px; height: 58px; border-radius: 18px; cursor: pointer; padding: 0;
-  display: grid; place-items: center;
-  background: rgba(255, 253, 248, 0.6);
-  border: 3px solid rgba(74, 51, 40, 0.2);
-  box-shadow: 0 4px 0 rgba(74, 51, 40, 0.12);
-  transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.15s ease;
-}
-.onglet svg { width: 34px; height: 34px; }
-.onglet:hover { background: var(--carte); transform: translateY(-2px); }
-.onglet[aria-selected="true"] {
-  --ic-accent: #EE9DB4; --ic-fond: #FFF8EF; --ic-bois: #E2B58C; --ic-trait: var(--brun);
-  background: var(--carte); border-color: var(--brun); box-shadow: 0 5px 0 var(--brun);
-  transform: translateX(4px);
-}
-.onglet:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brun); }
-.onglet:focus-visible { outline: 3px dashed var(--focus); outline-offset: 3px; }
-
-/* La bulle : un contour un peu irrégulier, une couture à l'intérieur, une queue vers l'onglet */
+/* La carte des meubles : un contour un peu irrégulier, une couture à l'intérieur */
 .bulle {
-  position: relative; flex: 1;
-  padding: 60px 22px 22px;  /* de l'air sous le signet (retour de Pauline, 19 octobre 2026) */
+  position: relative; padding: 22px 18px;
   background: var(--carte); border: 3px solid var(--brun);
   border-radius: 34px 30px 36px 28px / 30px 34px 28px 36px;
   box-shadow: 0 7px 0 rgba(74, 51, 40, 0.2);
@@ -597,55 +613,45 @@ body::after {
   border: 2px dashed var(--carte-ombre);
   border-radius: 27px 23px 29px 21px / 23px 27px 21px 29px;
 }
-.bulle::before {
-  content: ""; position: absolute; left: -14px; top: var(--queue, 20px);
-  width: 22px; height: 22px; background: var(--carte);
-  border-left: 3px solid var(--brun); border-bottom: 3px solid var(--brun);
-  transform: rotate(45deg); border-radius: 0 0 0 6px;
-  transition: top 0.25s ease;
+
+/* La boutique, annoncée : une vitrine sous un store (issue n° 7), dans une fenêtre depuis le 24 décembre 2026 */
+.boutique {
+  width: min(460px, calc(100vw - 40px)); max-height: 92vh; margin: auto; padding: 72px 22px 28px; overflow-y: auto;
+  background: var(--creme); color: var(--brun); border: 3px solid var(--brun); border-radius: 30px; box-shadow: 0 7px 0 rgba(74, 51, 40, 0.2);
 }
-
-/* Le ruban : un marque-page rose épinglé en haut de la bulle, vide depuis le 19 octobre 2026 :
-   l'icône de l'onglet, juste au-dessus, y faisait doublon (choix de Pauline) */
-.ruban {
-  --ic-accent: #F4C6D4; --ic-fond: #FFFFFF; --ic-bois: #F3D9C2; --ic-trait: #7E2A48;
-  --ic-yeux: #3B2418; --ic-oeil: 1.35px; --ic-eclat: 1;  /* des yeux plus grands et brillants dans le signet */
-  position: absolute; top: -16px; left: 50%; transform: translateX(-50%); z-index: 1;
-  width: 54px; height: 56px; display: grid; justify-items: center; padding-top: 7px;
-  filter: drop-shadow(0 3px 0 var(--rose-ombre));
+.boutique[open] { animation: apparait 0.22s ease; }
+.boutique::backdrop { background: rgba(74, 51, 40, 0.3); backdrop-filter: blur(2px); }
+.boutique .fermer { position: absolute; top: 14px; right: 14px; }
+.store { position: relative; z-index: 1; }
+.store svg { display: block; width: 100%; height: auto; }
+/* Le haut de la vitrine tombe pile sous le bas de la toile (24 unités sur 348) : les festons passent
+   devant, et l'ombre du store part de là */
+.vitrine-corps {
+  margin: calc(-100% * 24 / 348) 14px 0; padding: 38px 16px 20px; text-align: center;
+  background: linear-gradient(rgba(74, 51, 40, 0.14), rgba(74, 51, 40, 0) 36px), var(--carte);
+  border: 3px solid var(--brun); border-top: 0; border-radius: 0 0 28px 28px; box-shadow: 0 6px 0 rgba(74, 51, 40, 0.16);
 }
-.ruban::before {
-  content: ""; position: absolute; inset: 0; background: var(--rose);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+.vitrine-corps h2 { margin: 0; font: 700 21px / 1.2 Fredoka, Nunito, sans-serif; color: var(--brun); }
+.vitrine-corps h2:focus { outline: none; }
+.vitrine-corps > p { text-wrap: balance; margin: 8px 0 0; font: 700 14.5px / 1.45 Nunito, sans-serif; color: var(--brun-doux); }
+.rayons { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rayons li {
+  display: flex; flex-direction: column; align-items: center; padding: 14px 10px;
+  background: var(--creme); border-radius: 20px; box-shadow: inset 0 -4px 0 var(--carte-ombre);
 }
-.ruban svg { position: relative; width: 30px; height: 30px; }
+.rayons .tuile { width: 52px; height: 52px; border-radius: 17px; background: var(--carte); }
+.rayons .tuile svg { width: 38px; height: 38px; }
+.rayons b { margin-top: 8px; font: 700 15px / 1.2 Fredoka, Nunito, sans-serif; color: var(--brun); }
+.bientot-tag { display: inline-block; margin-top: 8px; font: 800 10px Nunito, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rose-texte); background: var(--rose-pale); border-radius: 99px; padding: 3px 8px; }
 
-
-.bulle h2 { margin: 0 0 8px; text-align: center; font: 700 20px / 1.2 Fredoka, Nunito, sans-serif; color: var(--brun); }
-.bulle p { margin: 0; text-align: center; font: 700 15px / 1.5 Nunito, sans-serif; color: var(--brun-doux); }
-.volet[hidden] { display: none; }
-
-/* La boutique, annoncée */
-.boutique-liste { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.boutique-liste li {
-  background: var(--creme); border: 2px dashed var(--carte-ombre); border-radius: 16px; padding: 10px 8px 9px;
-  text-align: center; font: 700 13px / 1.3 Nunito, sans-serif; color: var(--brun);
-}
-.boutique-liste svg { display: block; width: 36px; height: 36px; margin: 0 auto 4px; }
-.bientot-tag { display: inline-block; margin-top: 12px; font: 800 11px Nunito, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rose-texte); background: var(--rose-pale); border-radius: 99px; padding: 4px 10px; }
-.centre { text-align: center; }
-
-/* Sur un écran moyen : les onglets passent en ligne, au-dessus de la bulle et de la pièce */
+/* Sur tablette et téléphone, pas de carte : le tiroir des meubles la remplace. Le logo à gauche, le
+   bouton « + » à droite, la pièce près du centre de l'écran (Pauline, 23 et 24 décembre 2026) */
 @media (max-width: 1080px) {
-  .scene { grid-template-columns: minmax(0, 1fr); }
-  .menu { grid-column: 1; grid-row: 1; flex-direction: column; align-items: center; gap: 46px; margin: 20px auto 0; width: min(420px, 100%); }
-  .onglets { flex-direction: row; }
-  .onglet[aria-selected="true"] { transform: translateY(4px); }
-  .bulle { width: 100%; }
-  /* Les onglets sont juste au-dessus : la queue de la bulle n'est plus utile */
-  .bulle::before { display: none; }
-  /* De l'air entre la bulle d'accueil et la pièce (retour de Pauline, 19 octobre 2026) */
-  .cadre-piece { grid-column: 1; grid-row: 2; margin: 36px auto 0; }
+  .menu, .pied { display: none; }
+  .entete { width: calc(100% - 64px); padding: 18px 0 0; text-align: left; }
+  .marque { font-size: 34px; line-height: 52px; }
+  .scene { display: flex; flex-direction: column; margin-top: 0; padding-bottom: 136px; }
+  .cadre-piece { width: clamp(260px, calc((100vh - 270px) * 458 / 496), 610px); margin: auto; }  /* 260 px au moins, téléphone couché */
 }
 
 /* Sur téléphone, la pièce prend presque toute la largeur de l'écran (retour de Pauline, 19 octobre 2026) */
@@ -654,45 +660,26 @@ body::after {
    l'espace qui reste entre la bulle et la barre des meubles */
 @media (max-width: 600px) {
   body { min-height: 100dvh; position: relative; }
-  .entete { display: flex; flex-wrap: wrap; align-items: center; min-height: 60px; padding: 14px 0 0; text-align: left; }
-  .marque { font-size: 28px; }
-  .accroche { display: none; }
+  .entete { display: flex; flex-wrap: wrap; align-items: center; width: calc(100% - 32px); padding: 12px 0 0; }
+  .marque { font-size: 28px; line-height: 46px; }
   .alerte-stockage { flex-basis: 100%; margin: 6px 0 0; }
-  .scene { position: static; display: flex; flex-direction: column; margin-top: 0; padding-bottom: 118px; }
-  .menu { position: static; margin: 20px 0 0; width: 100%; }
-  .onglets { position: absolute; top: 14px; right: 16px; gap: 10px; }
-  .onglet { width: 46px; height: 46px; border-radius: 15px; border-width: 2.5px; }
-  .onglet svg { width: 28px; height: 28px; }
-  .onglet[aria-selected="true"] { transform: none; box-shadow: 0 4px 0 var(--brun); }
-  .bulle { padding: 44px 18px 16px; }
-  .bulle h2 { font-size: 16px; margin-bottom: 4px; }
-  .bulle p { font-size: 14.5px; line-height: 1.45; }
-  .ruban { width: 38px; height: 40px; top: -12px; }
-  .cadre-piece { flex: 1; display: flex; align-items: center; width: calc(100% + 24px); margin: 4px -12px 0; }
-  .pied { display: none; }
-  /* La boutique tient dans une bulle basse : ses quatre nouveautés sur une seule ligne */
-  .boutique-liste { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-  .boutique-liste li { padding: 8px 2px 7px; font-size: 11px; line-height: 1.25; }
-  .boutique-liste svg { width: 28px; height: 28px; margin-bottom: 3px; }
-  .bientot-tag { margin-top: 8px; }
-  /* La barre des meubles devient un tiroir miel pleine largeur, arrondi en haut, inspiré d'une app de
-     stickers (choix de Pauline, 20 octobre 2026) ; des cases plus grandes aux contours fins, et la
-     marge de sécurité de l'iPhone en bas */
+  .scene { position: static; }
+  /* La barre des meubles devient un tiroir pleine largeur, arrondi en haut, inspiré d'une app de stickers
+     (choix de Pauline, 20 octobre 2026), avec la marge de sécurité de l'iPhone en bas. Miel jusqu'au
+     24 décembre 2026 : il a maintenant le crème et les cases de la carte de l'ordinateur (Pauline) */
   .barre-meubles {
     left: 0; right: 0; bottom: 0; border-radius: 26px 26px 0 0; border-width: 3px 0 0;
-    background: #F6E4C9; box-shadow: 0 -6px 18px rgba(74, 51, 40, 0.12);
-    padding: 5px 6px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 18px rgba(74, 51, 40, 0.12); gap: 0;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
   }
-  /* Le miel continue sous le tiroir jusqu'en bas de l'écran : sur iPhone, le fond de la page apparaissait
+  /* Sa couleur continue sous le tiroir jusqu'en bas de l'écran : sur iPhone, le fond de la page apparaissait
      en bande grise entre le tiroir et la barre de Safari (retour de Pauline, 20 octobre 2026) */
-  .barre-meubles::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 300px; background: #F6E4C9; }
+  .barre-meubles::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 300px; background: var(--carte); }
+  .barre-meubles button { gap: 0; }
   .barre-meubles button:hover { background: transparent; }
-  .barre-meubles .tuile {
-    width: 50px; height: 50px; border-radius: 17px; background: #FFFBF5;
-    border: 1.5px solid rgba(74, 51, 40, 0.28); box-shadow: inset 0 -4px 0 #EBD3B0, 0 2px 0 rgba(74, 51, 40, 0.1);
-  }
-  .barre-meubles .tuile svg { width: 36px; height: 36px; }
-  .barre-meubles .nom { font-size: 11px; margin-top: 2px; }
+  .barre-meubles .tuile { width: 50px; height: 50px; border-radius: 16px; }
+  .barre-meubles .tuile svg { width: 37px; height: 37px; }
+  .barre-meubles .nom { font-size: 11px; margin-top: 5px; }
 
   /* La pièce garde toujours sa taille, pleine largeur, d'un onglet à l'autre ; quand la bulle de la
      boutique prend plus de place, la page défile, et le bas de la pièce reste au-dessus du tiroir (retours
@@ -701,67 +688,72 @@ body::after {
   /* Derrière les barres de Safari (iOS 26) : Safari les colore avec la couleur de fond pleine de la page,
      ou celle d'un grand élément fixé au bord de l'écran ; un dégradé ne compte pas, d'où le blanc du début.
      La page a le gris-beige de son fond comme couleur pleine, pour le haut ; en bas, c'est le tiroir, fixé
-     au bord, qui donne le miel (retours de Pauline, 20 octobre 2026) */
+     au bord, qui donne sa couleur (retours de Pauline, 20 octobre 2026) */
   html, body { background-color: #F3EADF; }
   /* Le grain photo est un voile fixé qui couvre tout l'écran, au-dessus du tiroir : Safari s'en servait
      pour colorer ses barres, d'où le gris en bas en défilant et le miel en haut. Il est retiré sur
      téléphone, où il était presque invisible (retour de Pauline, 20 octobre 2026) */
   body::after { display: none; }
-  .entete { padding-top: 10px; min-height: 54px; }
   /* De l'air autour de la pièce : elle ne touche plus le tiroir (retour de Pauline, 20 octobre 2026) */
-  .scene { flex: 1; min-height: 0; padding-bottom: 122px; }
-  .menu { margin-top: 26px; }
-  .bulle { padding: 44px 18px 24px; }  /* de l'air sous le texte (retour de Pauline, 20 octobre 2026) */
-  .cadre-piece { flex: 1; min-height: 0; justify-content: center; width: 100%; margin: 24px 0 0; }
-  .cadre-piece .studio { width: 97%; height: auto; margin: 0 auto; }
+  .scene { flex: 1; min-height: 0; padding-bottom: 121px; }
+}
+
+/* Sur un tout petit écran, « Bibliothèque » tient encore en entier */
+@media (max-width: 350px) {
+  .barre-meubles .nom { font-size: 9.5px; }
+  .marque { font-size: 24px; }
+  .boutons-haut { gap: 7px; }
+  .studio-vide .bouton-plus { width: 46px; padding: 0; }
+  .studio-vide .bouton-plus-mot { display: none; }
+  .filtres button { font-size: 9.5px; }
+  .filtres .tuile { width: 44px; height: 44px; }
+  .filtres .tuile svg { width: 32px; height: 32px; }
 }
 
 /* La liste des meubles dans la bulle : seulement sur ordinateur, où elle remplace la barre du bas */
 .liste-meubles { display: none; }
 @media (min-width: 1081px) {
   .barre-meubles { display: none; }
-  .liste-meubles { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 14px 0 0; padding: 0; }
+  .liste-meubles { display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
   .liste-meubles button {
     display: flex; align-items: center; gap: 12px; width: 100%; padding: 5px 8px; cursor: pointer;
     border: 0; border-radius: 16px; background: transparent; color: var(--brun); text-align: left;
   }
   .liste-meubles button:hover { background: var(--rose-pale); }
   .liste-meubles button:focus-visible { outline: 3px dashed var(--focus); outline-offset: 1px; }
-  .liste-meubles .tuile { position: relative; flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--creme); box-shadow: inset 0 -3px 0 var(--carte-ombre); }
-  .liste-meubles .tuile svg { width: 30px; height: 30px; }
-  .liste-meubles .nom { font: 800 14px Nunito, sans-serif; }
+  .liste-meubles .tuile { position: relative; flex: none; width: 46px; height: 46px; border-radius: 15px; background: var(--creme); box-shadow: inset 0 -4px 0 var(--carte-ombre); }
+  .liste-meubles .tuile svg { width: 34px; height: 34px; }
+  .liste-meubles .nom { font: 800 15.5px Nunito, sans-serif; }
   .liste-meubles .compte-ligne { margin-left: auto; white-space: nowrap; font: 800 12.5px Nunito, sans-serif; color: var(--brun-doux); }
 }
 
 /* Sur ordinateur (19 octobre 2026) : un bandeau fin en haut à gauche, et la pièce dimensionnée sur
    la hauteur de l'écran, pour qu'elle tienne entière au-dessus de la barre sans défiler */
 @media (min-width: 1081px) {
-  .entete { display: flex; align-items: baseline; gap: 16px; width: calc(100% - 64px); padding: 22px 0 0; text-align: left; }
-  .marque { font-size: 34px; }
-  .accroche { margin: 0; font-size: 15px; }
-  .scene { width: calc(100% - 64px); grid-template-columns: 360px minmax(0, 1fr) 60px; margin-top: 0; }
-  /* La bulle a la même largeur pour l'accueil et la boutique (retour de Pauline, 19 octobre 2026) */
-  .bulle { min-width: 0; min-height: 440px; }  /* même hauteur pour l'accueil et la boutique : rien ne saute au changement d'onglet */
-  /* Les onglets descendent un peu : la pointe de la bulle, qui suit l'onglet choisi, tombait dans
-     l'arrondi du coin et faisait un accroc (retour de Pauline, 19 octobre 2026) */
-  .onglets { margin-top: 26px; }
-  /* Les onglets et la bulle, descendus loin du nom de l'app, un peu au-dessus du centre de la pièce
-     (retours de Pauline, 19 octobre 2026) */
-  .menu { grid-row: 1 / span 2; align-self: start; margin-top: 90px; }
-  .cadre-piece { max-width: none; width: min(100%, calc((100vh - 110px) * 458 / 496)); justify-self: center; }
+  .entete { display: flex; align-items: baseline; gap: 16px; width: calc(100% - 64px); padding: 18px 0 0; text-align: left; }
+  .marque { font-size: 34px; line-height: 52px; }
+  /* Les meubles à gauche, le studio à droite, tous deux à mi-hauteur (Pauline, 24 décembre 2026) */
+  .scene { width: calc(100% - 64px); grid-template-columns: 304px minmax(0, 1fr); align-items: center; margin-top: 0; padding: 0 0 46px 32px; }
+  .cadre-piece { grid-row: 1; max-width: none; width: min(100%, calc((100vh - 176px) * 458 / 496)); justify-self: center; }
   .pied { display: none; }
 }
 
-@media (max-width: 1080px) {
-  .bouton-plus { bottom: 122px; right: 20px; }
-}
 @media (max-width: 600px) {
-  .bouton-plus { right: 16px; bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .boutons-haut { top: 12px; right: 16px; gap: 10px; font-size: 15.5px; }
+  .capsule { height: 46px; border-width: 2.5px; padding: 0 2px; }
+  .capsule button { width: 44px; padding: 0; }
+  .capsule .mot { display: none; }
+  .capsule svg { width: 28px; height: 28px; }
+  .bouton-plus { height: 46px; border-width: 2.5px; padding: 0 16px 0 9px; font-size: 15.5px; }
+  .bouton-plus svg { width: 27px; height: 27px; }
+  html:not(.studio-vide) .bouton-plus { width: 46px; padding: 0; }
+  html:not(.studio-vide) .bouton-plus-mot { display: none; }
   /* « Marquer comme acheté » et les trois icônes tiennent sur une ligne, même à 375 pixels */
   .article-actions { gap: 6px; }
   .article-icones { gap: 4px; }
   .bouton-icone { width: 42px; height: 42px; }
   .bouton-icone svg { width: 26px; height: 26px; }
+  .boutique { margin: auto 0 0; width: 100%; max-width: 100vw; border: 0; border-radius: 28px 28px 0 0; padding: 68px 16px calc(28px + env(safe-area-inset-bottom)); box-shadow: none; }
   .fenetre {
     margin: auto 0 0; width: 100%; max-width: 100vw; max-height: 92vh;
     border-width: 3px 0 0; border-radius: 28px 28px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
@@ -770,63 +762,17 @@ body::after {
 
 /* ---------- La navigation sur téléphone (issue n° 7, 21 octobre 2026) ----------
    Mise au point avec Pauline dans planches/navigation.html : une porte d'entrée à la première
-   ouverture, le studio sans bulle, la boutique en page à part. Sur ordinateur et sur tablette, rien
-   ne change : la bulle et ses onglets restent */
-.vitrine, .indice-vide { display: none; }
+   ouverture, puis le studio */
 .porte[hidden] { display: none !important; }
 
 @media (max-width: 600px) {
-  /* Plus de bulle : la pièce au centre. En haut à droite, une seule icône, celle de l'autre page */
-  .bulle { display: none; }
-  .menu { margin: 0 !important; }
-  .onglet[aria-selected="true"] { display: none; }
-  .onglet {
-    --ic-accent: #EE9DB4; --ic-fond: #FFF8EF; --ic-bois: #E2B58C; --ic-trait: var(--brun);
-    background: var(--carte); border-color: var(--brun); box-shadow: 0 4px 0 var(--brun); transform: none;
-  }
   .marque { cursor: pointer; }
   /* La pièce prend toute la largeur de l'écran, sans rien couper : rognée au bord de la page, elle
      perdait l'épaisseur du mur de gauche et le coin du socle, et son ombre finissait en ligne droite
      (retour de Pauline sur iPhone, 21 octobre 2026) */
-  /* Le vide se partage en trois parts égales : le mot d'accueil est à mi-chemin entre le nom et la pièce
-     (Pauline, 21 décembre 2026), et la pièce garde la même distance avec le tiroir */
-  .cadre-piece { flex: none; width: 100vw; margin: 0 calc(50% - 50vw) auto; overflow: visible; }
+  /* Autant de vide au-dessus qu'au-dessous : elle se tient juste au-dessus du centre de l'écran */
+  .cadre-piece { flex: none; width: 100vw; margin: auto calc(50% - 50vw); overflow: visible; }
   .cadre-piece .studio { flex: none; width: 93%; max-width: none; margin: 0 auto; }  /* un peu d'air sur les côtés (retour de Pauline, 21 octobre 2026) */
-  /* Le studio vide : un mot en haut, sous le bandeau, à la place de la bulle (en bas, il passait
-     sous le bouton « + ») */
-  html:not(.vue-boutique) .indice-vide {  /* pour tout studio, vide ou non, depuis le 22 octobre 2026 */
-    display: block; order: -1; margin: auto 28px; text-align: center; text-wrap: balance;
-    font: 700 14.5px / 1.45 Nunito, sans-serif; color: var(--brun-doux);
-  }
-  .indice-vide h2 { margin: 0 0 6px; font: 700 18px / 1.2 Fredoka, Nunito, sans-serif; color: var(--brun); }
-  .indice-vide p { margin: 0; }
-
-  /* La boutique, en page à part : ni pièce, ni tiroir, ni « + », une vitrine sous un store */
-  .vue-boutique .cadre-piece, .vue-boutique .barre-meubles, .vue-boutique .bouton-plus { display: none !important; }
-  .vue-boutique .scene { padding-bottom: 24px; }
-  .vue-boutique .vitrine { display: block; }
-  .vitrine { margin: 32px 0 0; width: 100%; }
-  .store { position: relative; z-index: 1; }
-  .store svg { display: block; width: 100%; height: auto; }
-  /* Le haut de la vitrine tombe pile sous le bas de la toile (24 unités sur 348) : les festons passent
-     devant, et l'ombre du store part de là */
-  .vitrine-corps {
-    margin: calc(-100% * 24 / 348) 14px 0; padding: 38px 16px 20px; text-align: center;
-    background: linear-gradient(rgba(74, 51, 40, 0.14), rgba(74, 51, 40, 0) 36px), var(--carte);
-    border: 3px solid var(--brun); border-top: 0; border-radius: 0 0 28px 28px; box-shadow: 0 6px 0 rgba(74, 51, 40, 0.16);
-  }
-  .vitrine-corps h2 { margin: 0; font: 700 21px / 1.2 Fredoka, Nunito, sans-serif; color: var(--brun); }
-  .vitrine-corps > p { text-wrap: balance; margin: 8px 0 0; font: 700 14.5px / 1.45 Nunito, sans-serif; color: var(--brun-doux); }
-  .rayons { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .rayons li {
-    display: flex; flex-direction: column; align-items: center; padding: 14px 10px;
-    background: var(--creme); border: 1.5px solid rgba(74, 51, 40, 0.22); border-radius: 20px;
-    box-shadow: inset 0 -4px 0 #EBD3B0;
-  }
-  .rayons .tuile { width: 52px; height: 52px; border-radius: 17px; background: #FFFBF5; display: grid; place-items: center; box-shadow: none; }
-  .rayons .tuile svg { width: 38px; height: 38px; }
-  .rayons b { margin-top: 8px; font: 700 15px / 1.2 Fredoka, Nunito, sans-serif; color: var(--brun); }
-  .rayons .bientot-tag { margin-top: 8px; font-size: 10px; padding: 3px 8px; }
 
   /* Pendant la porte d'entrée, le fond de la page garde le crème du reste de l'app (Safari en colore
      ses barres ; c'était le rose de l'immeuble jusqu'au 22 octobre 2026), et la page ne défile pas */
@@ -911,22 +857,15 @@ body::after {
 .piece-cachee .cadre-piece .studio { opacity: 0; }
 .entree .barre-meubles { transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) 0.55s, background-color 0.35s ease; }
 .entree .barre-meubles::after { transition: background-color 0.35s ease; }
-/* Le tiroir attend sous l'écran en crème, et prend son miel en montant : fixé au bas de l'écran, c'est
-   lui qui colore la barre de Safari, qui restait miel pendant toute l'entrée (retour de Pauline sur
-   iPhone, 22 octobre 2026). Safari prend la couleur d'arrivée d'une transition sans l'attendre : le
-   miel est donc rendu par le script au moment où le tiroir monte, pas par un délai de transition */
+/* Le tiroir attend sous l'écran en crème, et prend sa couleur en montant : fixé au bas de l'écran, c'est
+   lui qui colore la barre de Safari, qui restait à la couleur du tiroir pendant toute l'entrée (retour de Pauline sur
+   iPhone, 22 octobre 2026). Safari prend la couleur d'arrivée d'une transition sans l'attendre : sa
+   couleur est donc rendue par le script au moment où le tiroir monte, pas par un délai de transition */
 .tiroir-creme .barre-meubles, .tiroir-creme .barre-meubles::after { background-color: #F3EADF; }
 .tiroir-creme .barre-meubles { box-shadow: none; }  /* son ombre dépassait au bas de l'écran pendant qu'il attend */
-.entree .bouton-plus { transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) 0.75s; }
-.entree .onglets { transition: opacity 0.25s ease 0.6s; }
-/* Le mot de bienvenue du studio vide arrive en dernier, une fois la pièce posée : depuis que le fond de
-   la porte s'efface dès le tap, il apparaissait dès le début de l'entrée (retour de Pauline sur iPhone,
-   22 octobre 2026) */
-.piece-cachee .indice-vide { opacity: 0; transform: translateY(8px); }
-.entree .indice-vide { transition: opacity 0.4s ease 0.1s, transform 0.4s ease 0.1s; }
+.entree .boutons-haut { transform-origin: 100% 50%; transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) 0.75s; }
 .avant-entree .barre-meubles { transform: translateY(115%); }
-.avant-entree .bouton-plus { transform: scale(0); }
-.avant-entree .onglets { opacity: 0; }
+.avant-entree .boutons-haut { transform: scale(0); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

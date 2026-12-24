@@ -72,7 +72,7 @@ function enregistrerArticles() {
 }
 
 // Si le navigateur refuse d'enregistrer (navigation privée, stockage plein), un message discret le
-// dit sous l'accroche ; l'app reste utilisable le temps de la visite
+// dit sous le logo ; l'app reste utilisable le temps de la visite
 function signalerStockage() {
   document.getElementById("alerte-stockage").hidden = stockageOk;
 }
@@ -110,32 +110,17 @@ function libelleNombre(n) {
 
 // Les pastilles de nombre, sur les meubles et sur les boutons
 function afficherCompteurs() {
-  // Le studio vide (issue n° 4) : l'accueil dit quoi faire et désigne le bouton « + », seul appel à
-  // l'action ; les pastilles des meubles restent à « 0 » (20 octobre 2026)
+  // Le studio vide (issue n° 4) : sans message d'accueil depuis le 24 décembre 2026 (Pauline), c'est le
+  // bouton « + » qui dit quoi faire, en s'élargissant avec le mot « Ajouter » (style.css)
   const studioVide = Object.keys(meubles).every(function (cle) { return meubles[cle].articles.length === 0; });
   document.documentElement.classList.toggle("studio-vide", studioVide);
-  // L'accueil dit où toucher ou cliquer, le même texte partout, au bon geste près : « touche » sur un
-  // écran tactile, « clique sur » à la souris (choix de Pauline, 21 octobre 2026). Un texte pour le
-  // studio vide, un autre dès qu'un article est rangé (choix de Pauline, 22 octobre 2026)
-  const tactile = window.matchMedia("(pointer: coarse)").matches;
-  const geste = tactile ? "touche" : "clique sur";
-  const Geste = geste[0].toUpperCase() + geste.slice(1);
-  document.getElementById("accueil-texte").textContent = studioVide
-    ? "Ton studio attend tes premiers articles. " + Geste + " le bouton\u00A0+ pour en ajouter un."
-    : "Ton studio prend vie. " + Geste + " le bouton\u00A0+ pour ajouter un nouvel article.";
-  // Sur téléphone, sans la bulle, le même accueil s'affiche sous le bandeau, avec son titre (issue
-  // n° 7 ; le studio vide seulement jusqu'au 22 octobre 2026)
-  const indice = document.getElementById("indice-vide");
-  if (indice) {
-    indice.hidden = false;
-    document.getElementById("indice-texte").textContent = document.getElementById("accueil-texte").textContent;
-  }
-  // Le nombre d'articles en toutes lettres, dans la liste des meubles de la bulle (ordinateur) ;
+  // Le nombre d'articles en toutes lettres, dans la carte des meubles, et pour les lecteurs d'écran dans le tiroir ;
   // « Vide » plutôt qu'« Aucun article » (choix de Pauline, 19 octobre 2026)
   document.querySelectorAll("[data-compte-texte]").forEach(function (element) {
     const n = meubles[element.dataset.compteTexte].articles.length;
     element.textContent = n === 0 ? "Vide" : libelleNombre(n);
   });
+  // Les pastilles posées sur les meubles de la pièce
   document.querySelectorAll("[data-compte]").forEach(function (element) {
     const n = meubles[element.dataset.compte].articles.length;
     element.textContent = n;
@@ -427,7 +412,7 @@ function fiche(article) {
   bouton.addEventListener("click", function () {
     achats[article.id] = !estAchete(article);
     enregistrerAchats(achats);
-    const nouvelle = fiche(article);
+    const nouvelle = ficheAffichee(article);
     ligne.replaceWith(nouvelle);
     nouvelle.querySelector(".bouton-achete").focus();
   });
@@ -516,7 +501,50 @@ function fiche(article) {
   return ligne;
 }
 
+// « Toutes les envies » (L1-07, 24 décembre 2026) : le même panneau, tous meubles confondus, avec la
+// recherche à la place du bouton rose
+const TOUTES = "toutes";
+const recherche = document.getElementById("recherche");
+const champRecherche = document.getElementById("recherche-texte");
+const triRecherche = document.getElementById("recherche-tri");
+const filtres = document.getElementById("filtres");
+let meubleCherche = "";  // vide : tous les meubles
+
+// Du plus récent au plus ancien : l'identifiant d'un article ajouté porte sa date ; dans un meuble, le
+// dernier rangé est en tête
+function toutesLesEnvies() {
+  const date = function (a) { return Number((/^ajout-(\d+)/.exec(a.id) || [])[1]) || 0; };
+  return Object.keys(meubles).reduce(function (tout, cle) { return tout.concat(meubles[cle].articles); }, [])
+    .sort(function (a, b) { return date(b) - date(a); });
+}
+
+// Dans « Toutes les envies », la fiche dit où l'article est rangé, sauf quand un meuble est déjà choisi
+function ficheAffichee(article) {
+  const ligne = fiche(article);
+  if (meubleOuvert === TOUTES && !meubleCherche) {
+    const ou = document.createElement("span");
+    ou.className = "precision";
+    ou.textContent = "Dans " + meubles[meubleDe(article)].nom.toLowerCase();
+    ligne.querySelector(".article-ligne").appendChild(ou);
+  }
+  return ligne;
+}
+
+function articlesAffiches() {
+  if (meubleOuvert !== TOUTES) return meubles[meubleOuvert].articles;
+  const trouves = toutesLesEnvies().filter(function (a) {
+    return (!meubleCherche || meubleDe(a) === meubleCherche)
+      && TinyRecherche.correspond([a.nom, a.marque, boutique(a), a.precision], champRecherche.value);
+  });
+  return TinyRecherche.trier(trouves, triRecherche.value);
+}
+
 function remplirPanneau(cle) {
+  const partout = cle === TOUTES;
+  recherche.hidden = !partout;
+  panneau.classList.toggle("toutes", partout);
+  if (partout) { remplirRecherche(); return; }
+  document.getElementById("vide-titre").textContent = "Rien ici pour l’instant";
   const meuble = meubles[cle];
   document.getElementById("panneau-icone").setAttribute("href", "#ic-" + cle);
   document.getElementById("panneau-titre").textContent = meuble.nom;
@@ -535,6 +563,73 @@ function remplirPanneau(cle) {
   document.getElementById("panneau-note").hidden = estVide || meuble.articles.every(function (a) { return a.lien; });
   document.getElementById("vide-texte").textContent = meuble.vide;
 }
+
+function remplirRecherche() {
+  const articles = articlesAffiches();
+  document.getElementById("panneau-icone").setAttribute("href", "#ic-loupe");
+  document.getElementById("panneau-titre").textContent = "Toutes les envies";
+  document.getElementById("panneau-compte").textContent = libelleNombre(articles.length);
+  boutonSelectionner.hidden = true;
+  document.querySelector(".ajout").hidden = true;
+  filtres.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.filtre === meubleCherche ? "true" : "false"); });
+  liste.innerHTML = "";
+  articles.forEach(function (article) { liste.appendChild(ficheAffichee(article)); });
+  liste.hidden = articles.length === 0;
+  vide.hidden = articles.length > 0;
+  document.getElementById("panneau-note").hidden = true;
+  const demande = champRecherche.value.trim();
+  document.getElementById("vide-titre").textContent = demande ? "Rien pour «\u00A0" + demande + "\u00A0»" : "Rien ici pour l’instant";
+  document.getElementById("vide-texte").textContent = demande
+    ? (meubleCherche ? "Essaie un autre mot ou cherche dans tous les meubles." : "Essaie un autre mot.")
+    : (meubleCherche ? meubles[meubleCherche].vide : "Ta première envie ira ici.");
+}
+
+[["", "maison", "Tout"]].concat(Array.from(document.querySelectorAll(".barre-meubles [data-meuble]")).map(function (b) {
+  const cle = b.dataset.meuble;
+  // « Bibliothèque » ne tient pas à six sur une ligne, comme dans l'ajout sur iPhone
+  return [cle, cle, cle === "bibliotheque" ? "Livres" : b.querySelector(".nom").textContent];
+})).forEach(function (f) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.filtre = f[0];
+  b.innerHTML = '<span class="tuile"><svg aria-hidden="true"><use href="#ic-' + f[1] + '" /></svg></span><span></span>';
+  b.lastChild.textContent = f[2];
+  b.addEventListener("click", function () { meubleCherche = f[0]; remplirRecherche(); });
+  filtres.appendChild(b);
+});
+let minuterieRecherche = null;
+champRecherche.addEventListener("input", function () {
+  remplirRecherche();
+  // Le résultat est dit aux lecteurs d'écran une fois la frappe finie
+  clearTimeout(minuterieRecherche);
+  minuterieRecherche = setTimeout(function () { annonce.textContent = document.getElementById("panneau-compte").textContent; }, 700);
+});
+// Entrée range le clavier du téléphone et laisse voir les résultats
+champRecherche.addEventListener("keydown", function (evenement) { if (evenement.key === "Enter") champRecherche.blur(); });
+triRecherche.addEventListener("change", remplirRecherche);
+
+document.getElementById("bouton-recherche").addEventListener("click", function () {
+  meubleCherche = "";
+  champRecherche.value = "";
+  triRecherche.value = "recent";
+  ouvrir(TOUTES);
+  // Sur un écran tactile, le clavier attend qu'on touche le champ, comme dans la fenêtre d'un article
+  if (!window.matchMedia("(pointer: coarse)").matches) champRecherche.focus();
+});
+
+// La boutique, annoncée
+const fenetreBoutique = document.getElementById("boutique");
+document.getElementById("bouton-boutique").addEventListener("click", function () {
+  fenetreBoutique.showModal();
+  document.getElementById("vitrine-titre").focus();
+});
+document.getElementById("fermer-boutique").addEventListener("click", function () { fenetreBoutique.close(); });
+fenetreBoutique.addEventListener("click", function (evenement) {
+  if (evenement.target !== fenetreBoutique) return;
+  const cadre = fenetreBoutique.getBoundingClientRect();
+  if (evenement.clientX < cadre.left || evenement.clientX > cadre.right ||
+      evenement.clientY < cadre.top || evenement.clientY > cadre.bottom) fenetreBoutique.close();
+});
 
 function ouvrir(cle) {
   meubleOuvert = cle;
@@ -582,55 +677,7 @@ panneau.addEventListener("click", function (evenement) {
   if (dehors) panneau.close();
 });
 
-// Les onglets du menu : un clic ou les flèches du clavier changent le contenu de la bulle,
-// et la queue de la bulle se place en face de l'onglet choisi
-const onglets = Array.from(document.querySelectorAll('[role="tab"]'));
 const surTelephone = window.matchMedia("(max-width: 600px)");
-const bulle = document.getElementById("bulle");
-
-function placerQueue(onglet) {
-  const o = onglet.getBoundingClientRect();
-  const b = bulle.getBoundingClientRect();
-  bulle.style.setProperty("--queue", Math.round(o.top + o.height / 2 - b.top - 10) + "px");
-  bulle.style.setProperty("--queue-x", Math.round(o.left + o.width / 2 - b.left) + "px");
-}
-
-function choisirOnglet(onglet, donnerFocus) {
-  onglets.forEach(function (autre) {
-    const actif = autre === onglet;
-    autre.setAttribute("aria-selected", actif ? "true" : "false");
-    autre.tabIndex = actif ? 0 : -1;
-    document.getElementById(autre.getAttribute("aria-controls")).hidden = !actif;
-  });
-  if (donnerFocus) onglet.focus();
-  placerQueue(onglet);
-  // Sur téléphone, la boutique est une page à part, et l'icône du haut ramène au studio (issue n° 7)
-  document.documentElement.classList.toggle("vue-boutique", onglet.id === "onglet-boutique");
-  if (surTelephone.matches) window.scrollTo(0, 0);
-}
-
-onglets.forEach(function (onglet, rang) {
-  onglet.addEventListener("click", function () {
-    choisirOnglet(onglet, false);
-    // Sur téléphone, l'icône touchée disparaît (on est sur sa page) : le focus passe à l'autre
-    if (surTelephone.matches) onglets.find(function (o) { return o !== onglet; }).focus();
-  });
-  onglet.addEventListener("keydown", function (evenement) {
-    const pas = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[evenement.key];
-    if (pas) {
-      evenement.preventDefault();
-      choisirOnglet(onglets[(rang + pas + onglets.length) % onglets.length], !surTelephone.matches);
-    } else if (evenement.key === "Home" || evenement.key === "End") {
-      evenement.preventDefault();
-      choisirOnglet(onglets[evenement.key === "Home" ? 0 : onglets.length - 1], true);
-    }
-  });
-});
-
-window.addEventListener("resize", function () {
-  placerQueue(onglets.find(function (o) { return o.getAttribute("aria-selected") === "true"; }));
-});
-placerQueue(onglets[0]);
 
 afficherCompteurs();
 
@@ -921,8 +968,9 @@ formulaire.addEventListener("submit", function (evenement) {
       rendreFocus(liste.querySelector(".article-texte") || boutonAjouter);
     } else {
       annonce.textContent = "« " + nom + " » est modifié.";
-      const rang = meubles[cle].articles.indexOf(article);
-      rendreFocus(liste.querySelectorAll(".bouton-modifier")[rang]);
+      const rang = articlesAffiches().indexOf(article);
+      // Le nouveau nom peut ne plus répondre à la recherche
+      rendreFocus(liste.querySelectorAll(".bouton-modifier")[rang] || liste.querySelector(".article-texte") || champRecherche);
     }
     return;
   }
@@ -944,12 +992,16 @@ formulaire.addEventListener("submit", function (evenement) {
 // sa place, ou au bouton d'ajout s'il n'y en a plus
 function sortir(article) {
   const cle = meubleDe(article);
-  const rang = meubles[cle].articles.indexOf(article);
-  meubles[cle].articles.splice(rang, 1);
-  remplirPanneau(cle);
+  const rang = articlesAffiches().indexOf(article);
+  meubles[cle].articles.splice(meubles[cle].articles.indexOf(article), 1);
+  remplirPanneau(meubleOuvert);
   afficherCompteurs();
   const suivants = liste.querySelectorAll(".article-texte");
-  (suivants[Math.min(rang, suivants.length - 1)] || boutonAjouter).focus();
+  const suivant = suivants[Math.min(rang, suivants.length - 1)];
+  if (suivant) suivant.focus();
+  // Au doigt, le champ de recherche ouvrirait le clavier : le focus va au titre
+  else if (meubleOuvert === TOUTES) rendreFocus(champRecherche);
+  else boutonAjouter.focus();
 }
 
 // Retirer un article, ajouté ou de départ : il quitte le meuble, et ne revient pas au rechargement
@@ -1061,6 +1113,12 @@ function deplacer(article, cle) {
   meubles[cle].articles.unshift(article);
   afficherCompteurs();
   enregistrerArticles();
+  // Dans « Toutes les envies », l'article déplacé reste dans la liste
+  if (meubleOuvert === TOUTES) {
+    remplirPanneau(TOUTES);
+    // Avec un meuble choisi, l'article déplacé quitte la liste
+    rendreFocus(liste.querySelectorAll(".article-texte")[articlesAffiches().indexOf(article)] || liste.querySelector(".article-texte") || champRecherche);
+  }
   annonce.textContent = "« " + article.nom + " » est déplacé dans " + meubles[cle].nom.toLowerCase() + ".";
 }
 
@@ -1137,7 +1195,6 @@ function preparerPorte() {
 
 function ouvrirPorte() {
   if (!surTelephone.matches) return;
-  choisirOnglet(onglets[0], false);
   preparerPorte();
   racine.classList.add("porte-ouverte", "avant-entree", "piece-cachee", "entree", "tiroir-creme");
   porte.hidden = false;
@@ -1188,7 +1245,7 @@ function entrer() {
     racine.classList.remove("avant-entree");
   }, 650);
   // 4. Les meubles arrivent pendant la fin du mouvement ; le tiroir monte (0,55 s après la pièce) et
-  // prend son miel à ce moment-là, la barre de Safari avec lui
+  // prend sa couleur à ce moment-là, la barre de Safari avec lui
   setTimeout(function () { porte.classList.add("meubles"); }, 1000);
   setTimeout(function () { racine.classList.remove("tiroir-creme"); }, 1200);
   // 5. La pièce de la porte est posée exactement sur celle du studio, meubles compris : on échange

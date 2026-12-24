@@ -60,30 +60,22 @@
     <symbol id="ic-crayon" viewBox="0 0 32 32"><g transform="rotate(135 16 16)"><rect x="3.5" y="12.4" width="5" height="7.2" rx="2.2" class="ic-f ic" /><rect x="8" y="12.4" width="13.5" height="7.2" rx="1.2" class="ic-a ic" /><path d="M21.5 12.4 L28.2 16 L21.5 19.6 Z" class="ic-b ic" /><path d="M25.9 14.8 L28.2 16 L25.9 17.2 Z" class="ic-yeux" /></g></symbol>
     <symbol id="ic-deplacer" viewBox="0 0 32 32"><path d="M6.5 11 H24.5 M20.5 7 L24.5 11 L20.5 15" class="ic-trait" style="stroke-width:2.1" /><path d="M25.5 21 H7.5 M11.5 17 L7.5 21 L11.5 25" class="ic-trait" style="stroke-width:2.1" /></symbol>
     <symbol id="ic-poubelle" viewBox="0 0 32 32"><path d="M13 8.4 V7 Q13 5.6 14.4 5.6 H17.6 Q19 5.6 19 7 V8.4" class="ic-trait" /><path d="M9.2 12 H22.8 L21.6 25.4 Q21.4 27 19.8 27 H12.2 Q10.6 27 10.4 25.4 Z" class="ic-f ic" /><rect x="6.6" y="8.4" width="18.8" height="3.8" rx="1.9" class="ic-a ic" /><path d="M13.4 15.6 V23.4 M16 15.6 V23.4 M18.6 15.6 V23.4" class="ic-trait" style="stroke-width:1.4" /></symbol>
+    <symbol id="ic-loupe" viewBox="0 0 32 32"><circle cx="14" cy="14" r="8.4" class="ic-verre ic" style="stroke-width:2.3" /><path d="M20.6 20.6 L26.4 26.4" class="ic-trait" style="stroke-width:4.6" /><path d="M9.8 13.4 Q10.4 10.2 13.4 9.6" class="ic-reflet" style="stroke-width:1.9" /></symbol>
     <symbol id="ic-plus" viewBox="0 0 32 32"><path d="M12.6 5.4 H19.4 V12.6 H26.6 V19.4 H19.4 V26.6 H12.6 V19.4 H5.4 V12.6 H12.6 Z" class="ic-f ic" style="stroke-width:2.2" /></symbol>
   </svg>
 
   <header class="entete">
     <p class="marque">Tiny Studio</p>
-    <p class="accroche">Ta wishlist a enfin son chez-soi.</p>
     <p class="alerte-stockage" id="alerte-stockage" role="status" hidden>Ton navigateur n'enregistre pas tes articles : ils disparaîtront à la fermeture de la page.</p>
   </header>
 
   <main class="scene">
     <h1 class="sr-only">Le studio</h1>
 
-    <!-- Le menu, façon jeu : des onglets à gauche, et une bulle cousue qui change de contenu -->
+    <!-- Les meubles, à gauche du studio, dans une carte cousue (ordinateur seulement ; Pauline, 24 décembre
+         2026). La boutique, qui y avait son onglet, s'ouvre depuis les boutons du haut -->
     <div class="menu">
-      <div class="onglets" role="tablist" aria-label="Menu du studio" aria-orientation="vertical">
-        <button class="onglet" type="button" role="tab" id="onglet-accueil" aria-controls="volet-accueil" aria-selected="true" title="Accueil"><svg><use href="#ic-maison" /></svg><span class="sr-only">Accueil</span></button>
-        <button class="onglet" type="button" role="tab" id="onglet-boutique" aria-controls="volet-boutique" aria-selected="false" tabindex="-1" title="Boutique"><svg><use href="#ic-boutique" /></svg><span class="sr-only">Boutique</span></button>
-      </div>
-
-      <div class="bulle" id="bulle">
-        <section class="volet" role="tabpanel" id="volet-accueil" aria-labelledby="onglet-accueil">
-          <span class="ruban" aria-hidden="true"></span>
-          <h2>Bienvenue chez toi</h2>
-          <p id="accueil-texte">Ton studio prend vie. Clique sur le bouton + pour ajouter un nouvel article.</p>
+      <div class="bulle">
           <!-- Sur ordinateur, les meubles en liste dans la bulle, à la place de la barre (piste B, choisie
                par Pauline le 19 octobre 2026). Sur tablette et téléphone, c'est la barre du bas -->
           <ul class="liste-meubles" aria-label="Les meubles">
@@ -93,20 +85,6 @@
             <li><button type="button" data-meuble="coiffeuse"><span class="tuile"><svg><use href="#ic-coiffeuse" /></svg></span><span class="nom">Coiffeuse</span><span class="compte-ligne" data-compte-texte="coiffeuse"></span></button></li>
             <li><button type="button" data-meuble="coffre"><span class="tuile"><svg><use href="#ic-coffre" /></svg></span><span class="nom">Coffre</span><span class="compte-ligne" data-compte-texte="coffre"></span></button></li>
           </ul>
-        </section>
-
-        <section class="volet" role="tabpanel" id="volet-boutique" aria-labelledby="onglet-boutique" hidden>
-          <span class="ruban" aria-hidden="true"></span>
-          <h2>La boutique ouvre bientôt</h2>
-          <p>De quoi personnaliser ton studio, petit à petit.</p>
-          <ul class="boutique-liste">
-            <li><svg><use href="#ic-canape" /></svg>Des meubles</li>
-            <li><svg><use href="#ic-papier" /></svg>Des papiers peints</li>
-            <li><svg><use href="#ic-sol" /></svg>Des sols</li>
-            <li><svg><use href="#ic-chien" /></svg>Un compagnon</li>
-          </ul>
-          <p class="centre"><span class="bientot-tag">Bientôt</span></p>
-        </section>
       </div>
     </div>
 
@@ -126,15 +104,26 @@
       <!-- /PIECE -->
     </div>
 
-    <!-- Sur téléphone, sans la bulle : un mot sous la pièce quand le studio est vide (issue n° 7) -->
-    <div class="indice-vide" id="indice-vide" hidden><h2>Bienvenue chez toi</h2><p id="indice-texte"></p></div>
+  </main>
 
-    <!-- Sur téléphone, la boutique est une page à part, sous un store (issue n° 7). Sur ordinateur,
-         elle reste dans la bulle -->
-    <section class="vitrine" id="vitrine" aria-labelledby="vitrine-titre">
+  <!-- La barre des meubles : toujours visible en bas de l'écran, comme l'inventaire d'un jeu.
+       Elle ouvre les mêmes meubles que la pièce, et se touche facilement sur téléphone. -->
+  <nav class="barre-meubles" aria-label="Les meubles">
+    <button type="button" data-meuble="dressing"><span class="tuile"><svg><use href="#ic-dressing" /></svg></span><span class="nom">Dressing</span><span class="sr-only" data-compte-texte="dressing"></span></button>
+    <button type="button" data-meuble="bibliotheque"><span class="tuile"><svg><use href="#ic-bibliotheque" /></svg></span><span class="nom">Bibliothèque</span><span class="sr-only" data-compte-texte="bibliotheque"></span></button>
+    <button type="button" data-meuble="deco"><span class="tuile"><svg><use href="#ic-deco" /></svg></span><span class="nom">Commode</span><span class="sr-only" data-compte-texte="deco"></span></button>
+    <button type="button" data-meuble="coiffeuse"><span class="tuile"><svg><use href="#ic-coiffeuse" /></svg></span><span class="nom">Coiffeuse</span><span class="sr-only" data-compte-texte="coiffeuse"></span></button>
+    <button type="button" data-meuble="coffre"><span class="tuile"><svg><use href="#ic-coffre" /></svg></span><span class="nom">Coffre</span><span class="sr-only" data-compte-texte="coffre"></span></button>
+  </nav>
+
+  <!-- La boutique, annoncée : une fenêtre sous un store, la même partout (page à part sur téléphone et onglet
+       sur ordinateur jusqu'au 24 décembre 2026) -->
+  <dialog class="boutique" id="boutique" aria-labelledby="vitrine-titre">
+    <button class="fermer" id="fermer-boutique" type="button" aria-label="Fermer la boutique">×</button>
+    <div class="vitrine">
       <div class="store" id="store" aria-hidden="true"></div>
       <div class="vitrine-corps">
-        <h2 id="vitrine-titre">La boutique ouvre bientôt</h2>
+        <h2 id="vitrine-titre" tabindex="-1">La boutique ouvre bientôt</h2>
         <p>De quoi personnaliser ton studio, petit à petit.</p>
         <ul class="rayons">
           <li><span class="tuile"><svg aria-hidden="true"><use href="#ic-canape" /></svg></span><b>Des meubles</b><span class="bientot-tag">Bientôt</span></li>
@@ -143,21 +132,10 @@
           <li><span class="tuile"><svg aria-hidden="true"><use href="#ic-chien" /></svg></span><b>Un compagnon</b><span class="bientot-tag">Bientôt</span></li>
         </ul>
       </div>
-    </section>
+    </div>
+  </dialog>
 
-  </main>
-
-  <!-- La barre des meubles : toujours visible en bas de l'écran, comme l'inventaire d'un jeu.
-       Elle ouvre les mêmes meubles que la pièce, et se touche facilement sur téléphone. -->
-  <nav class="barre-meubles" aria-label="Les meubles">
-    <button type="button" data-meuble="dressing"><span class="tuile"><svg><use href="#ic-dressing" /></svg><span class="nombre" data-compte="dressing"></span></span><span class="nom">Dressing</span></button>
-    <button type="button" data-meuble="bibliotheque"><span class="tuile"><svg><use href="#ic-bibliotheque" /></svg><span class="nombre" data-compte="bibliotheque"></span></span><span class="nom">Bibliothèque</span></button>
-    <button type="button" data-meuble="deco"><span class="tuile"><svg><use href="#ic-deco" /></svg><span class="nombre" data-compte="deco"></span></span><span class="nom">Commode</span></button>
-    <button type="button" data-meuble="coiffeuse"><span class="tuile"><svg><use href="#ic-coiffeuse" /></svg><span class="nombre" data-compte="coiffeuse"></span></span><span class="nom">Coiffeuse</span></button>
-    <button type="button" data-meuble="coffre"><span class="tuile"><svg><use href="#ic-coffre" /></svg><span class="nombre" data-compte="coffre"></span></span><span class="nom">Coffre</span></button>
-  </nav>
-
-  <!-- Le panneau d'un meuble -->
+  <!-- Le panneau d'un meuble. Il sert aussi à « Toutes les envies » : la recherche prend la place du bouton rose -->
   <dialog class="panneau" id="panneau" aria-labelledby="panneau-titre">
     <div class="panneau-haut">
       <span class="tuile tuile-grande" aria-hidden="true"><svg><use id="panneau-icone" href="#ic-dressing" /></svg></span>
@@ -172,6 +150,23 @@
       <!-- Ranger un article dans ce meuble : il ouvre la fenêtre d'un article, le meuble déjà choisi -->
       <div class="ajout">
         <button class="bouton-ajouter" id="ajouter" type="button" aria-haspopup="dialog"><span aria-hidden="true">+</span> Ajouter un article</button>
+      </div>
+      <!-- Toutes les envies (L1-07, 24 décembre 2026) : chercher, choisir un meuble, trier -->
+      <div class="recherche" id="recherche" role="search" hidden>
+        <div class="champ champ-recherche">
+          <label class="sr-only" for="recherche-texte">Chercher un article</label>
+          <svg aria-hidden="true"><use href="#ic-loupe" /></svg>
+          <input id="recherche-texte" type="search" placeholder="Un nom, une marque, une boutique" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" />
+        </div>
+        <div class="filtres" id="filtres" role="group" aria-label="Choisir un meuble"></div>
+        <div class="champ champ-tri">
+          <label class="sr-only" for="recherche-tri">Trier</label>
+          <select id="recherche-tri">
+            <option value="recent">Du plus récent</option>
+            <option value="croissant">Du moins cher</option>
+            <option value="decroissant">Du plus cher</option>
+          </select>
+        </div>
       </div>
       <!-- Retirer plusieurs articles (20 novembre 2026) : la barre du mode « Sélectionner » prend la place
            du bouton rose, à la même hauteur (choix de Pauline, 21 novembre 2026) -->
@@ -188,7 +183,7 @@
       <p class="annonce" id="annonce" aria-live="polite"></p>
       <ul class="articles" id="articles"></ul>
     <div class="vide" id="vide" hidden>
-      <p class="vide-titre">Rien ici pour l'instant</p>
+      <p class="vide-titre" id="vide-titre">Rien ici pour l’instant</p>
       <p id="vide-texte"></p>
     </div>
     <p class="panneau-note" id="panneau-note">Exemples fictifs, en attendant tes vrais articles.</p>
@@ -249,7 +244,13 @@
     </form>
   </dialog>
 
-  <button class="bouton-plus" id="bouton-plus" type="button" aria-label="Ajouter un article" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#ic-plus" /></svg></button>
+  <div class="boutons-haut">
+    <div class="capsule">
+      <button id="bouton-boutique" type="button" aria-label="Ouvrir la boutique" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#ic-boutique" /></svg><span class="mot" aria-hidden="true">Boutique</span></button>
+      <button id="bouton-recherche" type="button" aria-label="Rechercher dans toutes les envies" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#ic-loupe" /></svg><span class="mot" aria-hidden="true">Rechercher</span></button>
+    </div>
+    <button class="bouton-plus" id="bouton-plus" type="button" aria-label="Ajouter un article" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#ic-plus" /></svg><span class="bouton-plus-mot" aria-hidden="true">Ajouter</span></button>
+  </div>
 
   <footer class="pied">Tiny Studio</footer>
 
@@ -275,6 +276,7 @@
   <!-- /IMMEUBLE -->
 
   <script src="moteur.js"></script>
+  <script src="recherche.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
