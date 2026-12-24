@@ -111,6 +111,8 @@ Le prix est rendu au format de l'application (« 29,90 € ») ; une autre devis
 
 **Les expériences (23 décembre 2026).** Un massage, un atelier ou un billet n'est ni un soin ni un livre : les sites qui en vendent donnent la catégorie `autre`.
 
+**Sur Vinted, le prix est celui qu'on paie (24 décembre 2026).** Le moteur rend le total affiché « frais Vinted inclus », sans la livraison, et non le prix du vendeur. Si la page ne donne pas ce total, le prix du vendeur reste.
+
 **La marque, pas le site.** Sur une marketplace ou un grand magasin en ligne (Vinted, ASOS, Zalando, La Redoute, Veepee, Place des Tendances, Galeries Lafayette, Amazon, Joybuy…), le nom du site n'est pas la marque du produit : une paire de Nike achetée sur ASOS doit être rangée sous « Nike ». D'où trois règles :
 - **La marque vient du produit lui-même** : `brand.name` du JSON-LD, puis `product:brand`, puis le champ « Marque » de l'annonce quand la plateforme en affiche un (Vinted).
 - **Le nom du site (`og:site_name`) ne sert de marque que sur le site d'une marque** (Ganni, Sézane…). La fonction tient une liste des plateformes multimarques, où il n'est jamais utilisé.
