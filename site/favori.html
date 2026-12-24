@@ -100,7 +100,7 @@
         // Le dossier de la page, quelle que soit la forme de son adresse (« /favori » chez Cloudflare, « /favori.html » ailleurs)
         const cible = location.origin + location.pathname.replace(/[^/]*$/, "");
         code = "(function(){var R={};\n" + moteur + "\n" +
-          "var f=R.TinyMoteur.lireProduit(document.documentElement.outerHTML,location.href);" +
+          "var f=R.TinyMoteur.lirePage(document,location.href);" +
           "if(!f){alert('Tiny Studio ne trouve pas d\\'article sur cette page. Ouvre la page d\\'un seul article, puis réessaie.');return;}f.v=R.TinyMoteur.VERSION;" +
           "var u=" + JSON.stringify(cible) + "+'#ajout='+encodeURIComponent(JSON.stringify(f));" +
           "var w=window.open(u,'_blank');if(!w)location.href=u;})();";

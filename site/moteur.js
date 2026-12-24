@@ -2,13 +2,13 @@
 // Il prend le HTML d'une page de produit et son adresse, et rend la fiche du produit : nom, marque,
 // prix, photo, catégorie et meuble. Le même fichier sert à la fonction de Cloudflare (lien collé),
 // au favori (page ouverte dans le navigateur) et aux essais sur la base de liens. Il ne lit que du
-// texte : pas de DOM, pas de réseau, pas d'IA.
+// texte : pas de réseau, pas d'IA. Seule « lirePage » regarde aussi l'écran, pour les prix barrés.
 (function (racine) {
   "use strict";
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-12-23.2";
+  const VERSION = "2026-12-23.3";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -91,9 +91,11 @@
     // ASOS : ses données de produit ne déclarent qu'une photo, portée ; la galerie de la page en a
     // d'autres, nommées « <numéro du produit>-2 », « -3 »…, que Pauline peut choisir (23 novembre 2026)
     "asos.com": function (html, fiche, contexte) {
-      const prix = html.match(/"price":\{"current":\{"value":([\d.]+)/);
-      if (prix && !fiche.prix) fiche.prix = formaterPrix(prix[1], "EUR");
+      // La page donne aussi le prix d'autres articles : celui du lien se reconnaît à son numéro (23 décembre 2026)
       const numero = capturer(fiche.lien, /\/prd\/(\d+)/);
+      const sien = numero && html.match(new RegExp('"productId":' + numero + ',"productPrice":\\{"current":\\{"value":([\\d.]+)[^}]*\\}(?:,"previous":\\{"value":([\\d.]+))?'));
+      const prix = sien || (/"productPrice":/.test(html) ? null : html.match(/"price":\{"current":\{"value":([\d.]+)/));
+      if (prix && !fiche.prix) poserPrix(fiche, prix[1], "EUR", prix[2]);
       if (!numero) return;
       const motif = new RegExp("https:\\/\\/images\\.asos-media\\.com\\/products\\/[a-z0-9-]+\\/" + numero + "-(\\d+)(?:-[a-z0-9]+)?(?=[\"'?$&\\\\\\s])", "gi");
       const rangs = {};
@@ -798,7 +800,94 @@
     return fiche;
   }
 
-  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, articleDisparu: articleDisparu, demandeConnexion: demandeConnexion, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
+  // ---------------------------------------------------------------------------------------------
+  // La page ouverte (le favori, le menu Partager de Safari)
+
+  // Beaucoup de boutiques ne déclarent qu'un prix : celui du moment (Zalando, Courir) ou celui d'avant la
+  // remise. À l'écran, les deux y sont, et l'ancien est barré (retour de Pauline, 23 décembre 2026)
+  function lirePage(page, lien) {
+    const fiche = lireProduit(page.documentElement.outerHTML, lien);
+    if (fiche && fiche.montant && !fiche.prixBarre) {
+      try { corrigerPrix(fiche, prixAffiches(page)); } catch (e) { /* le prix déclaré reste */ }
+    }
+    return fiche;
+  }
+
+  // Le montant collé à sa devise : « 39,95 € », « 1 299 EUR », « 29€95 », « € 45 »
+  const MONTANT = /(\d{1,3}(?:[\s.]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*(?:€|EUR\b)(?:\s*(\d{2})(?!\d))?|€\s*(\d+)(?:[.,](\d{1,2}))?/;
+
+  // Le texte d'un élément, sans les blancs du code de la page (Courir en met cent autour d'un prix)
+  function texteEcrit(e) {
+    return e.textContent.replace(/\s+/g, " ").trim();
+  }
+
+  // « 29,95 € » en est un ; « 29 » ou « ,95 € », non
+  function prixEntier(e) {
+    const texte = texteEcrit(e);
+    return MONTANT.test(texte) && !/^[.,]/.test(texte);
+  }
+
+  // Les prix visibles de la page, dans l'ordre : leur montant, leur taille, et s'ils sont barrés
+  function prixAffiches(page) {
+    const vue = page.defaultView, trouves = [];
+    const textes = page.createTreeWalker(page.body, 4);
+    while (textes.nextNode()) {
+      if (!/\d/.test(textes.currentNode.data)) continue;
+      let e = textes.currentNode.parentElement;
+      if (!e || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION|TEXTAREA)$/.test(e.tagName)) continue;
+      // Un prix écrit en morceaux (« 29 », « ,95 € ») se lit dans l'élément qui les réunit
+      for (let i = 0; i < 2 && e.parentElement && !prixEntier(e) && texteEcrit(e.parentElement).length < 40; i++) e = e.parentElement;
+      // L'élément qui réunit un prix entier et autre chose (« 29,95 € -20 % ») ferait doublon
+      if (Array.prototype.some.call(e.children, prixEntier)) continue;
+      const texte = texteEcrit(e);
+      if (texte.length > 40 || (texte.match(/€|\bEUR\b/g) || []).length !== 1) continue;
+      // Ni le plus bas des trente derniers jours, ni une livraison, un paiement en plusieurs fois, un prix au litre
+      if (/jours|plus bas|m[ée]dian|livraison|gratuit|[ée]co|\d\s?(x|fois)\b|mois|dès|€\s*\/|\/\s*(kg|l|ml|m)\b/i.test(texte)) continue;
+      if (!e.getClientRects().length || trouves.some(function (p) { return p.element === e; })) continue;
+      const m = texte.match(MONTANT);
+      if (!m) continue;
+      let barre = /^(avant|ancien prix|prix initial|prix d.origine|au lieu de)\b/i.test(texte);
+      for (let x = e, i = 0; x && !barre && i < 5 && texteEcrit(x).length < 80; x = x.parentElement, i++) {
+        barre = /^(DEL|S|STRIKE)$/.test(x.tagName) || /line-through/.test(vue.getComputedStyle(x).textDecorationLine);
+      }
+      trouves.push({ element: e, montant: parseFloat((m[1] || m[4]).replace(/[\s.]/g, "") + "." + (m[2] || m[3] || m[5] || "0")), barre: barre, taille: parseFloat(vue.getComputedStyle(e).fontSize) || 0 });
+    }
+    return trouves;
+  }
+
+  // Le prix barré et le prix du moment sont dans le même bloc, et l'un des deux est le prix déclaré : sans
+  // cela rien ne change, pour ne jamais prendre le prix d'un article voisin
+  function corrigerPrix(fiche, prix) {
+    if (fiche.devise !== "EUR") return;
+    const egal = function (p) { return Math.abs(p.montant - fiche.montant) < 0.005; };
+    const plusGrand = function (a, b) { return b.taille > a.taille ? b : a; };
+    const courants = prix.filter(function (p) { return !p.barre && egal(p); });
+    const anciens = prix.filter(function (p) { return p.barre && egal(p); });
+    const depart = courants.length ? courants.reduce(plusGrand) : anciens[0];
+    if (!depart) return;
+    // Un prix va avec celui de l'autre genre le plus proche de lui : le barré d'un voisin a déjà le sien
+    const vaAvec = function (p) {
+      let b = p.element.parentElement;
+      while (b && !prix.some(function (q) { return q.barre !== p.barre && b.contains(q.element); })) b = b.parentElement;
+      return Boolean(b) && b.contains(depart.element);
+    };
+    for (let bloc = depart.element.parentElement, i = 0; bloc && i < 6 && bloc.tagName !== "BODY"; bloc = bloc.parentElement, i++) {
+      const dedans = prix.filter(function (p) { return bloc.contains(p.element); });
+      const autres = dedans.filter(function (p) { return p.barre !== depart.barre && (depart.barre ? p.montant < depart.montant : p.montant > depart.montant) && vaAvec(p); });
+      // Deux prix du même genre : c'est une liste d'articles
+      if (dedans.some(function (p) { return p.barre === depart.barre && !egal(p) && (p.barre || p.taille >= depart.taille); }) && !(depart.barre && autres.length)) return;
+      if (!autres.length) continue;
+      const montants = autres.map(function (p) { return p.montant; });
+      if (depart.barre) {
+        poserPrix(fiche, autres.reduce(plusGrand).montant, fiche.devise, depart.montant);
+      } else if (montants.every(function (m) { return m === montants[0]; })) {
+        poserPrix(fiche, fiche.montant, fiche.devise, montants[0]);
+      }
+      return;
+    }
+  }
+
+  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, lirePage: lirePage, articleDisparu: articleDisparu, demandeConnexion: demandeConnexion, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
   racine.TinyMoteur = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
