@@ -232,10 +232,18 @@ const BOUTIQUES = {
   "joybuy.fr": "Joybuy", "fnac.com": "Fnac", "cultura.com": "Cultura", "courir.com": "Courir",
   "thecoolrepublic.com": "The Cool Republic", "merci-merci.com": "Merci"
 };
+// Un réseau ne vend rien : « sur TikTok », comme sur l'iPhone (L1-16b, 24 décembre 2026)
+const RESEAUX = {
+  "tiktok.com": "TikTok", "instagram.com": "Instagram", "pinterest.com": "Pinterest", "pinterest.fr": "Pinterest", "pin.it": "Pinterest",
+  "facebook.com": "Facebook", "threads.net": "Threads", "threads.com": "Threads", "youtube.com": "YouTube", "youtu.be": "YouTube", "snapchat.com": "Snapchat", "x.com": "X"
+};
+function reseau(hote) {
+  return RESEAUX[Object.keys(RESEAUX).find(function (h) { return hote === h || hote.endsWith("." + h); })] || "";
+}
 function boutique(article) {
   let hote = "";
   try { hote = new URL(article.lien).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
-  const nom = BOUTIQUES[hote];
+  const nom = BOUTIQUES[hote] || reseau(hote);
   if (!nom) return "";
   const simple = function (s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, ""); };
   return simple(article.marque).includes(simple(nom)) ? "" : nom;
@@ -366,7 +374,7 @@ function fiche(article) {
   const chez = boutique(article);
   if (chez) {
     texte.querySelector(".article-marque").insertAdjacentHTML("beforeend", '<span class="article-boutique"></span>');
-    texte.querySelector(".article-boutique").textContent = "chez " + chez;
+    texte.querySelector(".article-boutique").textContent = (Object.values(RESEAUX).includes(chez) ? "sur " : "chez ") + chez;
   }
   if (article.precision) {
     texte.querySelector(".article-ligne").insertAdjacentHTML("beforeend", '<span class="precision"></span>');

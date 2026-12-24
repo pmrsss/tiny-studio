@@ -6,7 +6,8 @@ import "../../site/moteur.js";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const DELAI_MS = 8000;
 const TAILLE_MAX = 2 * 1024 * 1024;
-const REDIRECTIONS_MAX = 3;
+// Un lien raccourci d'application en demande plus qu'une boutique : pin.it passe par trois adresses avant l'épingle
+const REDIRECTIONS_MAX = 5;
 const DEMANDES_PAR_MINUTE = 30;
 
 // Les pages où une boutique envoie un robot
@@ -32,23 +33,52 @@ function reponse(corps, code) {
 
 // Une lecture qui échoue rend quand même ce que le lien dit à lui seul : l'envie s'enregistre avec lui,
 // et rien n'est deviné (L1-05, 23 décembre 2026)
-function erreur(code, nom, lien) {
+function erreur(code, nom, lien, arrivee) {
   const corps = { erreur: nom, message: MESSAGES[nom] || "" };
-  if (lien) corps.fiche = Object.assign({ lien, lienCanonique: globalThis.TinyMoteur.nettoyerLien(lien) }, enseigne(lien));
+  if (lien) {
+    const { site, article } = destination(lien, arrivee, nom);
+    corps.fiche = Object.assign({ lien, lienCanonique: globalThis.TinyMoteur.nettoyerLien(article) }, enseigne(site));
+  }
   return reponse(corps, code);
 }
 
+// Où un lien raccourci a mené, même quand la page refuse : le site, et l'article si c'en est un. L'accueil
+// d'une boutique (« /fr/fr/ ») ou une page de connexion n'en est pas un : deux envies s'y confondraient. Le
+// magasin d'applications ne dit rien. Tout autre lien reste ce qu'il est, où que la boutique l'envoie
+function destination(lien, arrivee, nom) {
+  const recu = { site: lien, article: lien };
+  if (!arrivee || !raccourci(lien) || raccourci(arrivee)) return recu;
+  const a = new URL(arrivee);
+  if (REFUS.test(a.pathname) || /^((apps|itunes)\.apple|play\.google)\.com$/.test(a.hostname)) return recu;
+  const article = nom !== "article-disparu" && !/^(\/[a-z]{2}([-_][a-z]{2})?)*\/?$/i.test(a.pathname)
+    && !/\/(log-?in|sign-?in|connexion|identification|auth)(\/|\.|$)/i.test(a.pathname);
+  return { site: arrivee, article: article ? arrivee : lien };
+}
+
 // Les boutiques dont l'adresse seule n'écrit pas bien le nom
-const NOMS = { zarahome: "Zara Home", leroymerlin: "Leroy Merlin", "net-a-porter": "Net-a-Porter" };
+const NOMS = { zarahome: "Zara Home", leroymerlin: "Leroy Merlin", "net-a-porter": "Net-a-Porter", tiktok: "TikTok", youtube: "YouTube", twitter: "X" };
+
+// Les liens raccourcis que les applications partagent (L1-16b, 24 décembre 2026). Leur adresse n'est pas
+// une marque (« PIN », « AMZN ») : elle dit le site, ou rien quand tout le monde s'en sert
+const RACCOURCIS = {
+  "pin.it": "Pinterest", "youtu.be": "YouTube", "amzn.eu": "Amazon", "amzn.to": "Amazon", "a.co": "Amazon",
+  "etsy.me": "Etsy", "ebay.us": "eBay", "fb.me": "Facebook", "fb.watch": "Facebook", "t.co": "", "app.link": "", "onelink.me": "", "page.link": "", "bit.ly": "", "lnk.to": "", "linktr.ee": ""
+};
+function raccourci(lien) {
+  const hote = new URL(lien).hostname.toLowerCase();
+  return Object.keys(RACCOURCIS).find((h) => hote === h || hote.endsWith("." + h));
+}
 
 // La boutique d'après son adresse. Sur le site d'une marque, c'est aussi la marque : l'envie affiche
 // « ZARA », comme quand la page se lit (Pauline, 23 décembre 2026). Un site qui vend plusieurs marques
 // ou un réseau social ne dit rien de la marque, qui reste vide
 function enseigne(lien) {
   const moteur = globalThis.TinyMoteur;
+  const court = raccourci(lien);
+  if (court) return { boutique: RACCOURCIS[court], marque: "" };
   const site = moteur.nomBoutique("", lien).toLowerCase();
   const boutique = NOMS[site] || site.split("-").map((mot) => mot.charAt(0).toUpperCase() + mot.slice(1)).join(" ");
-  const sansMarque = moteur.PLATEFORMES.includes(site) || moteur.demandeConnexion(lien) || /^(co|com)$/.test(site);
+  const sansMarque = moteur.PLATEFORMES.includes(site) || moteur.demandeConnexion(lien) || /^(co|com|youtube|x|twitter|snapchat)$/.test(site);
   return { boutique, marque: sansMarque ? "" : boutique };
 }
 
@@ -111,7 +141,7 @@ async function lireCorps(r) {
   return texteDe(tout, r.headers.get("content-type"));
 }
 
-// Va chercher une page en suivant elle-même les redirections, trois au plus, chacune revérifiée. Rend
+// Va chercher une page en suivant elle-même les redirections, cinq au plus, chacune revérifiée. Rend
 // l'adresse d'arrivée, ou null quand une redirection mène où il ne faut pas
 async function chercher(depart, signal) {
   let cible = depart;
@@ -145,7 +175,7 @@ export async function onRequestGet({ request }) {
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), DELAI_MS);
   let code = 0;
-  const echec = (numero, nom) => { code = numero; return erreur(numero, nom, recu); };
+  const echec = (numero, nom) => { code = numero; return erreur(numero, nom, recu, cible && cible.toString()); };
   try {
     const page = await chercher(cible, controle.signal);
     if (!page) return echec(502, "site-refuse");
