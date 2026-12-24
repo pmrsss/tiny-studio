@@ -8,7 +8,7 @@
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-12-24.2";
+  const VERSION = "2026-12-24.3";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -93,6 +93,10 @@
       if (marque) fiche.marque = decoder(marque);
       const prix = html.match(/\\?"price\\?":\{\\?"amount\\?":\\?"([\d.]+)\\?",\\?"currency_code\\?":\\?"([A-Z]{3})/);
       if (prix && !fiche.prix) fiche.prix = formaterPrix(prix[1], prix[2]);
+      // Le prix gardé est celui qu'on paie, frais Vinted inclus : le total affiché sous le prix du vendeur, dans
+      // le bloc de l'annonce, jamais celui d'une annonce voisine (choix de Pauline, 24 décembre 2026)
+      const total = texteDe(capturer(html, /data-testid="item-sidebar-price-container"[\s\S]{0,3000}?data-testid="total-combined-price"[^>]*>([^<]*\d[^<]*)</));
+      if (/€/.test(total)) poserPrix(fiche, total, "EUR");
     },
     // ASOS : le prix n'est pas dans ses données de produit (relevé du 19 novembre)
     // ASOS : ses données de produit ne déclarent qu'une photo, portée ; la galerie de la page en a
