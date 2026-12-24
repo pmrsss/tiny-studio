@@ -31,7 +31,7 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 | 405 | Une autre méthode que `GET` | `{ "erreur": "methode-non-permise" }` |
 | 422 | La page a été lue, mais on n'y trouve aucune information de produit | `{ "erreur": "rien-trouve", "message": "…" }` |
 | 422 | L'article n'est plus en vente : page absente, ou renvoi vers une liste ou l'accueil | `{ "erreur": "article-disparu", "message": "…" }` |
-| 422 | Instagram, TikTok, Facebook ou Threads, qui ne montrent rien sans connexion : la page n'est pas demandée | `{ "erreur": "connexion-demandee", "message": "…" }` |
+| 422 | Une publication d'un réseau social, pas un article : la page n'est pas demandée | `{ "erreur": "publication", "message": "…" }` |
 | 429 | Trop de demandes depuis la même adresse | `{ "erreur": "trop-de-demandes", "message": "…" }` |
 | 502 | Le site refuse d'être lu (403, page anti-robot, renvoi vers une page d'erreur) ou répond en erreur | `{ "erreur": "site-refuse", "message": "…" }` |
 | 503 | La boutique répond « trop de demandes » et donne un délai (Shopify) : réessayer dans une minute suffit | `{ "erreur": "site-occupe", "message": "…" }` |
@@ -39,9 +39,11 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 
 **Une lecture qui échoue garde le lien (23 décembre 2026).** Sauf pour un lien invalide ou un excès de demandes, la réponse porte aussi `fiche`, avec `lien`, `lienCanonique`, `boutique` et `marque` : l'envie s'enregistre avec son lien, et rien d'autre n'est deviné. Sur le site d'une marque, `marque` reprend le nom de la boutique (« Zara »), comme quand la page se lit (Pauline, 23 décembre 2026) ; elle reste vide sur un site qui vend plusieurs marques et sur un réseau social.
 
-**L'iPhone prend le relais (24 décembre 2026).** Quand la fonction refuse ou ne trouve ni prix ni photo, l'application ouvre elle-même la page partagée, une fois, et la lit avec le même moteur (`LecteurPage.swift`) : Vinted et Zara se laissent lire ainsi. D'une publication, elle garde la vignette et la légende (`lirePublication`). Si le site refuse aussi l'iPhone ou demande une vérification, on n'insiste pas : l'envie se remplit à la main. La fonction, elle, ne change pas.
+**L'iPhone prend le relais (24 décembre 2026).** Quand la fonction refuse ou ne trouve ni prix ni photo, l'application ouvre elle-même la page partagée, une fois, et la lit avec le même moteur (`LecteurPage.swift`) : Vinted et Zara se laissent lire ainsi. Si le site refuse aussi l'iPhone ou demande une vérification, on n'insiste pas : l'envie se remplit à la main. La fonction, elle, ne change pas.
 
-**Un lien raccourci n'est jamais une marque (24 décembre 2026).** Les applications partagent des adresses courtes (`pin.it`, `amzn.eu`, `youtu.be`, `….app.link`) : la fonction dit le site quand elle le connaît, sinon `boutique` et `marque` restent vides. Quand le lien a mené à une boutique qui refuse la lecture, `boutique` et `marque` viennent de l'adresse d'arrivée, et `lienCanonique` aussi si c'est la page d'un article, pas un accueil ni une page de connexion ; `lien` reste celui reçu.
+**Les réseaux sociaux ne se rangent pas (Pauline, 24 décembre 2026).** TikTok, Instagram, Pinterest, Facebook, Threads, YouTube, Snapchat et X montrent des idées, pas des articles : nom et prix n'y sont jamais sûrs. Un lien collé ou partagé reçoit un message qui invite à donner la page de la boutique. Les publications déjà rangées restent. La lecture d'une vignette et d'une légende, essayée le même jour, est dans l'historique (commit `1339eb4`), pour un éventuel carnet d'inspirations.
+
+**Un lien raccourci n'est jamais une marque (24 décembre 2026).** Les applications partagent des adresses courtes (`amzn.eu`, `etsy.me`, `….app.link`) : la fonction dit le site quand elle le connaît, sinon `boutique` et `marque` restent vides. Quand le lien a mené à une boutique qui refuse la lecture, `boutique` et `marque` viennent de l'adresse d'arrivée, et `lienCanonique` aussi si c'est la page d'un article, pas un accueil ni une page de connexion ; `lien` reste celui reçu.
 
 Les messages sont écrits pour l'utilisateur, sans détail technique. Exemples :
 - 400 : « Ce lien ne fonctionne pas : il doit commencer par https:// »

@@ -168,12 +168,15 @@
           </select>
         </div>
       </div>
-      <!-- Retirer plusieurs articles (20 novembre 2026) : la barre du mode « Sélectionner » prend la place
+      <!-- Déplacer ou retirer plusieurs articles (20 novembre et 24 décembre 2026) : la barre du mode « Sélectionner » prend la place
            du bouton rose, à la même hauteur (choix de Pauline, 21 novembre 2026) -->
       <div class="barre-selection" id="barre-selection" hidden>
         <div class="selection-actions" id="selection-actions">
-          <button class="bouton-garder" id="tout-selectionner" type="button">Tout sélectionner</button>
-          <button class="bouton-confirmer" id="retirer-selection" type="button" disabled>Retirer</button>
+          <button class="bouton-garder" id="tout-selectionner" type="button">Tout</button>
+          <button class="bouton-confirmer" id="deplacer-selection" type="button" aria-expanded="false" aria-controls="selection-vers" disabled>Déplacer</button>
+          <button class="bouton-garder" id="retirer-selection" type="button" disabled>Retirer</button>
+          <!-- Le meuble d'arrivée, par-dessus la liste : rien ne bouge (24 décembre 2026) -->
+          <div class="selection-vers" id="selection-vers" role="group" aria-label="Déplacer vers" hidden></div>
         </div>
         <div class="confirmation-retrait selection-confirmation" id="selection-confirmation" role="group" aria-labelledby="selection-question" hidden>
           <span class="confirmation-texte" id="selection-question"></span>

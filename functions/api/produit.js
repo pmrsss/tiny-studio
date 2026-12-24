@@ -6,7 +6,7 @@ import "../../site/moteur.js";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 const DELAI_MS = 8000;
 const TAILLE_MAX = 2 * 1024 * 1024;
-// Un lien raccourci d'application en demande plus qu'une boutique : pin.it passe par trois adresses avant l'épingle
+// Un lien raccourci d'application en demande plus qu'une boutique : zara.app.link en passe plusieurs avant l'article
 const REDIRECTIONS_MAX = 5;
 const DEMANDES_PAR_MINUTE = 30;
 
@@ -20,7 +20,7 @@ const MESSAGES = {
   "site-refuse": "Ce site ne se laisse pas lire. Remplis l'article à la main.",
   "site-occupe": "Cette boutique reçoit trop de demandes en ce moment. Réessaie dans une minute, ou remplis l'article à la main.",
   "article-disparu": "La boutique ne montre plus cet article : il n'est peut-être plus en vente. Le lien est gardé : remplis le reste à la main.",
-  "connexion-demandee": "Ce réseau ne montre rien sans connexion. Le lien est gardé : remplis le reste à la main.",
+  "publication": "C'est une publication, pas un article. Colle plutôt le lien de la page de la boutique.",
   "delai-depasse": "Ce site met trop de temps à répondre. Remplis l'article à la main."
 };
 
@@ -56,13 +56,13 @@ function destination(lien, arrivee, nom) {
 }
 
 // Les boutiques dont l'adresse seule n'écrit pas bien le nom
-const NOMS = { zarahome: "Zara Home", leroymerlin: "Leroy Merlin", "net-a-porter": "Net-a-Porter", tiktok: "TikTok", youtube: "YouTube", twitter: "X" };
+const NOMS = { zarahome: "Zara Home", leroymerlin: "Leroy Merlin", "net-a-porter": "Net-a-Porter" };
 
 // Les liens raccourcis que les applications partagent (L1-16b, 24 décembre 2026). Leur adresse n'est pas
 // une marque (« PIN », « AMZN ») : elle dit le site, ou rien quand tout le monde s'en sert
 const RACCOURCIS = {
-  "pin.it": "Pinterest", "youtu.be": "YouTube", "amzn.eu": "Amazon", "amzn.to": "Amazon", "a.co": "Amazon",
-  "etsy.me": "Etsy", "ebay.us": "eBay", "fb.me": "Facebook", "fb.watch": "Facebook", "t.co": "", "app.link": "", "onelink.me": "", "page.link": "", "bit.ly": "", "lnk.to": "", "linktr.ee": ""
+  "amzn.eu": "Amazon", "amzn.to": "Amazon", "a.co": "Amazon",
+  "etsy.me": "Etsy", "ebay.us": "eBay", "t.co": "", "app.link": "", "onelink.me": "", "page.link": "", "bit.ly": "", "lnk.to": "", "linktr.ee": ""
 };
 function raccourci(lien) {
   const hote = new URL(lien).hostname.toLowerCase();
@@ -74,11 +74,13 @@ function raccourci(lien) {
 // ou un réseau social ne dit rien de la marque, qui reste vide
 function enseigne(lien) {
   const moteur = globalThis.TinyMoteur;
+  const reseau = moteur.nomDuReseau(lien);
+  if (reseau) return { boutique: reseau, marque: "" };
   const court = raccourci(lien);
   if (court) return { boutique: RACCOURCIS[court], marque: "" };
   const site = moteur.nomBoutique("", lien).toLowerCase();
   const boutique = NOMS[site] || site.split("-").map((mot) => mot.charAt(0).toUpperCase() + mot.slice(1)).join(" ");
-  const sansMarque = moteur.PLATEFORMES.includes(site) || moteur.demandeConnexion(lien) || /^(co|com|youtube|x|twitter|snapchat)$/.test(site);
+  const sansMarque = moteur.PLATEFORMES.includes(site) || /^(co|com)$/.test(site);
   return { boutique, marque: sansMarque ? "" : boutique };
 }
 
@@ -170,7 +172,7 @@ export async function onRequestGet({ request }) {
   if (!cible) return erreur(400, "lien-invalide");
   const moteur = globalThis.TinyMoteur;
   const recu = cible.toString();
-  if (moteur.demandeConnexion(recu)) return erreur(422, "connexion-demandee", recu);
+  if (moteur.nomDuReseau(recu)) return erreur(422, "publication", recu);
 
   const controle = new AbortController();
   const minuterie = setTimeout(() => controle.abort(), DELAI_MS);
@@ -182,7 +184,7 @@ export async function onRequestGet({ request }) {
     const r = page.r;
     cible = page.cible;
     code = r.status;
-    if (moteur.demandeConnexion(cible.toString())) return echec(422, "connexion-demandee");
+    if (moteur.nomDuReseau(cible.toString())) return echec(422, "publication");
     // La boutique est là, l'article non
     if (r.status === 404 || r.status === 410) return echec(422, "article-disparu");
     // « Trop de demandes » avec un délai à attendre passe tout seul ; sans délai, c'est un écran anti-robot

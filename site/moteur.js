@@ -8,7 +8,7 @@
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-12-24.1";
+  const VERSION = "2026-12-24.2";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -33,15 +33,20 @@
     "lebonbon", "etsy", "leboncoin", "smallable", "24s", "mytheresa", "farfetch", "ssense", "net-a-porter",
     // Ajoutées avec le corpus par segments (L1-05, 23 décembre 2026)
     "auchan", "cdiscount", "easypara", "atida", "nocibe", "marionnaud", "notino", "madeindesign", "decathlon", "rakuten", "ebay",
-    "backmarket", "vestiairecollective", "manomano", "pinterest", "funbooker", "wecandoo", "tiqets", "getyourguide", "fnacspectacles", "airbnb", "leroymerlin"];
+    "backmarket", "vestiairecollective", "manomano", "funbooker", "wecandoo", "tiqets", "getyourguide", "fnacspectacles", "airbnb", "leroymerlin"];
 
   // Les sites qui vendent des expériences : une séance, un billet, un atelier. Leurs mots (« soin », « book
   // online ») trompent la recherche de catégorie, et rien de ce qu'ils vendent n'est un objet
   const EXPERIENCES = ["smartbox", "wonderbox", "funbooker", "wecandoo", "tiqets", "getyourguide", "fnacspectacles",
     "ticketmaster", "billetreduc", "feverup", "treatwell", "airbnb"];
 
-  // Les réseaux qui ne montrent rien sans connexion : l'envie garde son lien, le reste se remplit à la main
-  const AVEC_CONNEXION = ["instagram.com", "tiktok.com", "facebook.com", "threads.net", "threads.com"];
+  // Les réseaux sociaux : une publication n'est pas un article, le studio ne la range pas (Pauline, 24 décembre
+  // 2026). Même liste que Envie.swift, dans l'application iPhone : les deux se changent ensemble
+  const RESEAUX = {
+    "tiktok.com": "TikTok", "instagram.com": "Instagram", "instagr.am": "Instagram", "pin.it": "Pinterest",
+    "facebook.com": "Facebook", "fb.me": "Facebook", "fb.watch": "Facebook", "threads.net": "Threads", "threads.com": "Threads",
+    "youtube.com": "YouTube", "youtu.be": "YouTube", "snapchat.com": "Snapchat", "x.com": "X", "twitter.com": "X"
+  };
 
   // Les paramètres d'une adresse qui désignent une variante (couleur, modèle) : deux couleurs d'un même
   // sac sont deux envies, le lien canonique les garde. Les autres ne servent pas à reconnaître l'article
@@ -151,10 +156,6 @@
     if (!fiche.image) fiche.image = galerie[0];
     contexte.galerie = galerie;
   };
-  // Pinterest : le titre de l'épingle, sans les mots-clés que le site ajoute après « | »
-  REGLES_SITES["pinterest.com"] = function (html, fiche) {
-    fiche.nom = texteDe(capturer(html, /<title[^>]*>([\s\S]*?)<\/title>/i)).split(" | ")[0].trim() || fiche.nom;
-  };
   // La Fnac nomme ses livres « série : titre de la couverture » : on garde ce qui suit « : » (choix de
   // Pauline, 24 novembre 2026), seulement quand le premier mot qui suit est déjà dans ce qui précède
   // (« ACOTAR »), pour ne pas couper un vrai titre (« Sapiens : Une brève histoire de l'humanité »)
@@ -251,9 +252,12 @@
     } catch (e) { return null; }
   }
 
-  function demandeConnexion(lien) {
+  // « TikTok » pour l'adresse d'une publication, rien pour une boutique
+  function nomDuReseau(lien) {
     const u = adresseDe(lien);
-    return Boolean(u) && AVEC_CONNEXION.some(function (h) { return u.hostname === h || u.hostname.endsWith("." + h); });
+    if (!u) return "";
+    if (/(^|\.)pinterest\.[a-z]{2,3}(\.[a-z]{2})?$/.test(u.hostname)) return "Pinterest";
+    return RESEAUX[Object.keys(RESEAUX).find(function (h) { return u.hostname === h || u.hostname.endsWith("." + h); })] || "";
   }
 
   // Le dernier morceau utile d'un chemin : « /p/sac-kat-A6997.html » donne « sac-kat-a6997 »
@@ -647,6 +651,7 @@
   function lireProduit(html, lien, finale) {
     html = String(html || "");
     const lienRecu = lien;
+    if (nomDuReseau(finale || lien)) return null;
     if (finale && articleDisparu(lien, finale)) return null;
     if (finale && sansPrefixe(hoteDe(finale)) !== sansPrefixe(hoteDe(lien))) lien = finale;
     const base = finale || lien;
@@ -778,7 +783,7 @@
     const declaree = premier(function (s) { return chaine(s.category); });
     const categorie = estLivre ? CATEGORIES[1] : trouverCategorie([declaree, filAriane, fiche.nom, balises["og:title"], titrePage]);
     // La description parle souvent d'autre chose que de l'article : elle propose un meuble, sans l'affirmer
-    const devinee = categorie || site === "pinterest" ? null : trouverCategorie([balises["description"]]);
+    const devinee = categorie ? null : trouverCategorie([balises["description"]]);
     // « classement » dit si la catégorie a été reconnue ou si le coffre est un repli : l'application iPhone
     // peut alors ranger l'envie dans « À ranger » plutôt que d'affirmer un meuble
     const experience = EXPERIENCES.indexOf(site) !== -1;
@@ -825,29 +830,6 @@
       try { corrigerPrix(fiche, prixAffiches(page)); } catch (e) { /* le prix déclaré reste */ }
     }
     return fiche;
-  }
-
-  // Une publication (TikTok, Instagram, Pinterest) n'est pas un article, mais elle montre quelque chose : sa
-  // vignette et sa légende, telles que la page publique les donne (24 décembre 2026)
-  function lirePublication(html) {
-    let post = null;
-    const chercher = function (o, niveau) {
-      if (post || !o || typeof o !== "object" || niveau > 8) return;
-      if (typeof o.desc === "string" && (o.video || o.imagePost)) { post = o; return; }
-      Object.keys(o).forEach(function (cle) { chercher(o[cle], niveau + 1); });
-    };
-    const blocs = html.match(/<script[^>]*type="application\/json"[^>]*>[\s\S]*?<\/script>/gi) || [];
-    blocs.forEach(function (bloc) {
-      if (post || bloc.indexOf('"desc"') === -1) return;
-      try { chercher(JSON.parse(bloc.replace(/^<[^>]*>|<\/script>$/gi, "")), 0); } catch (e) { /* pas du JSON */ }
-    });
-    const balises = lireBalises(html);
-    const premiere = post && post.imagePost && liste(post.imagePost.images)[0];
-    const image = premiere ? liste(premiere.imageURL && premiere.imageURL.urlList)[0] : post && post.video && (post.video.originCover || post.video.cover);
-    // Instagram met ses compteurs devant : « 8,375 likes, 93 comments - sezane le December 22, 2026: "…" »
-    const legende = (post ? post.desc : balises["og:description"] || balises["description"] || "")
-      .replace(/^[^"“«]{0,60}(?:likes?|j[’']aime|comment\w*)\b[^"“«]{0,160}:\s*["“«]\s*([\s\S]*?)\s*(?:["”»]\.?\s*)?$/i, "$1");
-    return { image: chaine(image) || balises["og:image"] || "", legende: legende.trim() };
   }
 
   // Le montant collé à sa devise : « 39,95 € », « 1 299 EUR », « 29€95 », « € 45 »
@@ -924,7 +906,7 @@
     }
   }
 
-  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, lirePage: lirePage, lirePublication: lirePublication, articleDisparu: articleDisparu, demandeConnexion: demandeConnexion, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
+  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, lirePage: lirePage, articleDisparu: articleDisparu, nomDuReseau: nomDuReseau, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
   racine.TinyMoteur = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
