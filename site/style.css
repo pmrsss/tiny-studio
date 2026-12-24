@@ -449,15 +449,23 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 .case-selection:focus-visible { outline: 3px dashed var(--focus); outline-offset: 2px; }
 .article.selectionnee { background: #FBEEF2; border-color: var(--rose); }  /* plus clair que --rose-pale : le texte brun doux y garde 4,6:1 */
 /* La barre de la sélection, à la place du bouton rose et à sa hauteur : « Tout sélectionner » et
-   « Retirer 2 articles », puis la confirmation au même endroit. Elle reste en haut quand la liste défile */
+   « Déplacer » et « Retirer », puis la confirmation au même endroit. Elle reste en haut quand la liste défile */
 .barre-selection { position: sticky; top: -4px; z-index: 2; margin: -4px 0 0; padding: 4px 0 0; background: var(--creme); }
 .barre-selection[hidden] { display: none; }
 .selection-actions, .selection-confirmation { min-height: 46px; box-sizing: border-box; }  /* la hauteur du bouton rose */
 .selection-actions { display: flex; align-items: stretch; gap: 10px; }
 .selection-actions[hidden] { display: none; }
 .selection-actions .bouton-garder, .selection-actions .bouton-confirmer { flex: 1 1 0; border-radius: 18px; }
-.selection-actions .bouton-garder { font-size: 14px; }
-.selection-actions .bouton-confirmer { font-size: 15px; }
+.selection-actions { position: relative; }
+.selection-actions .bouton-garder, .selection-actions .bouton-confirmer { font-size: 15px; padding-inline: 8px; }
+.selection-vers {
+  position: absolute; z-index: 3; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 100%;
+  display: flex; flex-direction: column; gap: 4px; padding: 8px;
+  background: var(--carte); border: 1.5px solid var(--carte-ombre); border-radius: 18px; box-shadow: 0 10px 24px rgba(74, 47, 39, 0.18);
+}
+.selection-vers[hidden] { display: none; }
+.selection-vers .bouton-meuble { min-height: 44px; border-color: transparent; font-size: 15px; justify-content: flex-start; }
+.bouton-garder:disabled { opacity: 0.45; cursor: default; }
 .bouton-confirmer:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 .selection-confirmation { margin-top: 0; padding: 2px 2px 2px 14px; border-radius: 18px; }
 .selection-confirmation .bouton-confirmer, .selection-confirmation .bouton-garder { min-height: 42px; }

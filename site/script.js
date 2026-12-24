@@ -232,18 +232,10 @@ const BOUTIQUES = {
   "joybuy.fr": "Joybuy", "fnac.com": "Fnac", "cultura.com": "Cultura", "courir.com": "Courir",
   "thecoolrepublic.com": "The Cool Republic", "merci-merci.com": "Merci"
 };
-// Un réseau ne vend rien : « sur TikTok », comme sur l'iPhone (L1-16b, 24 décembre 2026)
-const RESEAUX = {
-  "tiktok.com": "TikTok", "instagram.com": "Instagram", "pinterest.com": "Pinterest", "pinterest.fr": "Pinterest", "pin.it": "Pinterest",
-  "facebook.com": "Facebook", "threads.net": "Threads", "threads.com": "Threads", "youtube.com": "YouTube", "youtu.be": "YouTube", "snapchat.com": "Snapchat", "x.com": "X"
-};
-function reseau(hote) {
-  return RESEAUX[Object.keys(RESEAUX).find(function (h) { return hote === h || hote.endsWith("." + h); })] || "";
-}
 function boutique(article) {
   let hote = "";
   try { hote = new URL(article.lien).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
-  const nom = BOUTIQUES[hote] || reseau(hote);
+  const nom = BOUTIQUES[hote] || window.TinyMoteur.nomDuReseau(article.lien);
   if (!nom) return "";
   const simple = function (s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, ""); };
   return simple(article.marque).includes(simple(nom)) ? "" : nom;
@@ -374,7 +366,7 @@ function fiche(article) {
   const chez = boutique(article);
   if (chez) {
     texte.querySelector(".article-marque").insertAdjacentHTML("beforeend", '<span class="article-boutique"></span>');
-    texte.querySelector(".article-boutique").textContent = (Object.values(RESEAUX).includes(chez) ? "sur " : "chez ") + chez;
+    texte.querySelector(".article-boutique").textContent = (window.TinyMoteur.nomDuReseau(article.lien) ? "sur " : "chez ") + chez;  // une ancienne publication
   }
   if (article.precision) {
     texte.querySelector(".article-ligne").insertAdjacentHTML("beforeend", '<span class="precision"></span>');
@@ -873,11 +865,19 @@ function remplirAvec(fiche) {
     : null;
 }
 
+// Les réseaux sociaux ne se rangent pas (Pauline, 24 décembre 2026) ; une publication déjà là se modifie toujours
+function pasUnArticle(lien) {
+  const reseau = articleModifie && articleModifie.lien === lien ? "" : window.TinyMoteur.nomDuReseau(lien);
+  return reseau ? "C’est une publication " + reseau + ", pas un article. Colle plutôt la page de la boutique." : "";
+}
+
 async function lireLien() {
   const lien = CHAMPS.lien.value.trim();
   if (articleModifie || !adresseWeb(lien) || lien === dernierLu || location.protocol === "file:") return;
   dernierLu = lien;
   if (lectureEnCours) lectureEnCours.abort();
+  montrerErreur("lien", pasUnArticle(lien));
+  if (pasUnArticle(lien)) { lectureEnCours = null; montrerLecture(""); return; }
   const controle = new AbortController();
   lectureEnCours = controle;
   montrerLecture("Recherche des informations du produit…", true);
@@ -899,6 +899,7 @@ async function lireLien() {
 }
 
 CHAMPS.lien.addEventListener("input", function () {
+  montrerErreur("lien", "");
   clearTimeout(minuterieLien);
   minuterieLien = setTimeout(lireLien, 500);
 });
@@ -934,7 +935,7 @@ formulaire.addEventListener("submit", function (evenement) {
   // Une photo des articles de départ a une adresse locale, dans le dossier des photos : elle reste valable telle quelle
   const photoInchangee = articleModifie && photo === articleModifie.image;
   const erreurs = {
-    lien: !lien ? "Colle le lien de la page du produit." : (!adresseWeb(lien) ? "Ce lien ne fonctionne pas : il doit commencer par https://" : ""),
+    lien: !lien ? "Colle le lien de la page du produit." : (!adresseWeb(lien) ? "Ce lien ne fonctionne pas : il doit commencer par https://" : pasUnArticle(lien)),
     nom: !nom ? "Donne un nom à ton article." : "",
     meuble: !cle ? "Choisis le meuble où le ranger." : "",
     photo: photo && !photoInchangee && !adresseWeb(photo) ? "Cette adresse ne fonctionne pas : elle doit commencer par https://" : ""
@@ -1030,15 +1031,56 @@ const actionsSelection = document.getElementById("selection-actions");
 const confirmationSelection = document.getElementById("selection-confirmation");
 const boutonTout = document.getElementById("tout-selectionner");
 const boutonRetirerSelection = document.getElementById("retirer-selection");
+const boutonDeplacerSelection = document.getElementById("deplacer-selection");
+const versSelection = document.getElementById("selection-vers");
 
 function nombreArticles(n) { return n + (n > 1 ? " articles" : " article"); }
 
 function majSelection() {
   const meuble = meubles[meubleOuvert];
   const n = selection.size;
-  boutonRetirerSelection.disabled = n === 0;
-  boutonRetirerSelection.textContent = n ? "Retirer " + nombreArticles(n) : "Retirer";
-  boutonTout.textContent = meuble && n === meuble.articles.length ? "Tout désélectionner" : "Tout sélectionner";
+  boutonRetirerSelection.disabled = boutonDeplacerSelection.disabled = n === 0;
+  const toutes = meuble && n === meuble.articles.length;
+  boutonTout.textContent = toutes ? "Aucun" : "Tout";
+  boutonTout.setAttribute("aria-label", toutes ? "Tout désélectionner" : "Tout sélectionner");
+  // Le compte prend la place du nombre d'articles, comme sur l'iPhone
+  document.getElementById("panneau-compte").textContent = n ? n + (n > 1 ? " choisis" : " choisi") : "Touche les articles";
+  montrerVers(false);
+}
+
+// Les autres meubles, sous « Déplacer » (24 décembre 2026)
+function montrerVers(ouvert) {
+  versSelection.hidden = !ouvert;
+  boutonDeplacerSelection.setAttribute("aria-expanded", ouvert ? "true" : "false");
+  if (!ouvert) return;
+  versSelection.textContent = "";
+  // Dans l'ordre de la barre du bas
+  Array.from(document.querySelectorAll(".barre-meubles [data-meuble]")).map(function (b) { return b.dataset.meuble; }).forEach(function (cle) {
+    if (cle === meubleOuvert) return;
+    const vers = document.createElement("button");
+    vers.type = "button";
+    vers.className = "bouton-meuble";
+    vers.innerHTML = '<svg aria-hidden="true"><use href="#ic-' + cle + '" /></svg><span></span>';
+    vers.querySelector("span").textContent = meubles[cle].nom;
+    vers.addEventListener("click", function () { deplacerSelection(cle); });
+    versSelection.appendChild(vers);
+  });
+  versSelection.firstChild.focus();
+}
+
+// Les articles choisis se rangent en tête du meuble d'arrivée, dans leur ordre
+function deplacerSelection(cle) {
+  const depart = meubles[meubleOuvert];
+  const lot = depart.articles.filter(function (a) { return selection.has(a); });
+  depart.articles = depart.articles.filter(function (a) { return !selection.has(a); });
+  lot.forEach(function (a) { a.meuble = cle; });
+  meubles[cle].articles.unshift.apply(meubles[cle].articles, lot);
+  quitterSelection(false);
+  remplirPanneau(meubleOuvert);
+  afficherCompteurs();
+  enregistrerArticles();
+  annonce.textContent = nombreArticles(lot.length) + (lot.length > 1 ? " déplacés dans " : " déplacé dans ") + meubles[cle].nom.toLowerCase() + ".";
+  rendreFocus(liste.querySelector(".article-texte") || boutonAjouter);
 }
 
 function entrerSelection() {
@@ -1054,7 +1096,7 @@ function entrerSelection() {
   montrerConfirmationSelection(false, false);
   remplirPanneau(meubleOuvert);
   majSelection();
-  annonce.textContent = "Touche les articles à retirer.";
+  annonce.textContent = "Touche les articles à déplacer ou à retirer.";
   const premiere = liste.querySelector(".case-selection");
   if (premiere) premiere.focus({ preventScroll: true });
 }
@@ -1072,6 +1114,7 @@ function quitterSelection(redessiner) {
 }
 
 function montrerConfirmationSelection(ouvert, donnerFocus) {
+  montrerVers(false);
   confirmationSelection.hidden = !ouvert;
   actionsSelection.hidden = ouvert;
   if (ouvert) document.getElementById("selection-question").textContent = "Retirer " + nombreArticles(selection.size) + "\u00A0?";
@@ -1096,6 +1139,16 @@ boutonTout.addEventListener("click", function () {
     c.closest(".article").classList.toggle("selectionnee", !tout);
   });
   majSelection();
+});
+boutonDeplacerSelection.addEventListener("click", function () { montrerVers(versSelection.hidden); });
+// Échap ou un toucher ailleurs referme la liste des meubles, sans fermer le panneau
+versSelection.addEventListener("keydown", function (e) {
+  if (e.key !== "Escape") return;
+  e.preventDefault(); e.stopPropagation();
+  montrerVers(false); boutonDeplacerSelection.focus();
+});
+panneau.addEventListener("click", function (e) {
+  if (!versSelection.hidden && !e.target.closest("#selection-vers, #deplacer-selection")) montrerVers(false);
 });
 boutonRetirerSelection.addEventListener("click", function () { if (selection.size) montrerConfirmationSelection(true); });
 document.getElementById("garder-selection").addEventListener("click", function () { montrerConfirmationSelection(false); });
@@ -1332,6 +1385,8 @@ function arriverAvecUnArticle() {
     CHAMPS.lien.value = fiche.lien;
     remplirAvec(fiche);
     dernierLu = fiche.lien;
+    montrerErreur("lien", pasUnArticle(fiche.lien));
+    if (pasUnArticle(fiche.lien)) return true;
     montrerLecture("Informations lues sur la page : vérifie-les avant de ranger l'article.", false);
     if (ancien) {
       etatLecture.appendChild(document.createTextNode(" Ton favori date d'une version précédente : "));
