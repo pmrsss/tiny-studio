@@ -8,7 +8,7 @@
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-12-23.3";
+  const VERSION = "2026-12-24.1";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -72,7 +72,9 @@
         if (marque && marque.length < 60) fiche.marque = marque.replace(/^(de|par|by)\s+/i, "").trim();
       }
       if (!fiche.prix) {
-        const prix = texteDe(capturer(html, /id="corePrice[\s\S]{0,4000}?class="a-offscreen">([^<]+)</i));
+        // Quand le prix lu à voix haute est vide, il est écrit dans l'étiquette d'à côté (24 décembre 2026)
+        const prix = texteDe(capturer(html, /id="corePrice[\s\S]{0,4000}?class="a-offscreen">\s*([^<\s][^<]*)</i)
+          || capturer(html, /id="corePrice[\s\S]{0,6000}?id="apex-pricetopay-accessibility-label"[^>]*>\s*(\d[\d\s.,]*€)/i));
         if (prix) fiche.prix = formaterPrix(prix.replace(/[^\d,.]/g, "").replace(/\.(?=\d{3})/g, "").replace(",", "."), /\$/.test(prix) ? "USD" : "EUR");
       }
       if (!fiche.image) {
@@ -619,6 +621,16 @@
 
   // Le nom avec une seule majuscule, au début : un nom écrit tout en capitales passe en minuscules
   // (« BLOUSON BOMBER EFFET DAIM », Zara) ; un nom en casse mixte garde ses noms propres (choix de Pauline, 19 novembre 2026)
+  // Les vendeurs collent leur accroche au titre d'un livre (« Petit ange : de Lucinda Berry, la révélation du
+  // thriller… », Amazon, 24 décembre 2026). Un vrai sous-titre reste
+  function sansAccroche(nom, auteur) {
+    const coupe = nom.match(/^(.{2,}?)\s*:\s+(.+)$/);
+    if (!coupe) return nom;
+    const suite = normaliser(coupe[2]), signature = normaliser(auteur || "");
+    const vante = /\b(revelation|best ?sellers?|millions?|lecteurs|laureate?|phenomene|prix (du|de|des|goncourt|renaudot|femina|medicis|litteraire)|par l auteure?|de l auteure?|le nouveau (roman|thriller|livre))\b/.test(suite);
+    return vante || (signature && suite.indexOf(signature) !== -1) ? coupe[1] : nom;
+  }
+
   function nomPropre(nom) {
     nom = String(nom || "");
     if (/[A-ZÀ-Þ]{2}/.test(nom) && !/[a-zß-ÿ]/.test(nom)) nom = nom.toLocaleLowerCase("fr-FR");
@@ -774,6 +786,7 @@
     else if (devinee && !experience) { fiche.categorie = devinee.cle; fiche.meuble = devinee.meuble; fiche.classement = "repli"; }
     else { fiche.categorie = "autre"; fiche.meuble = "coffre"; fiche.classement = experience ? "reconnu" : "repli"; }
     if (fiche.categorie === "livres" && auteur) fiche.marque = auteur;
+    if (fiche.categorie === "livres") fiche.nom = sansAccroche(fiche.nom, fiche.marque);
 
     // Le nom sans la marque au début, puisqu'elle a son champ (« ZAPA Manteau macey Marron » chez
     // Printemps, le nom chez Merci ; 23 novembre 2026)
@@ -805,12 +818,36 @@
 
   // Beaucoup de boutiques ne déclarent qu'un prix : celui du moment (Zalando, Courir) ou celui d'avant la
   // remise. À l'écran, les deux y sont, et l'ancien est barré (retour de Pauline, 23 décembre 2026)
-  function lirePage(page, lien) {
-    const fiche = lireProduit(page.documentElement.outerHTML, lien);
+  // « recu » : le lien partagé, quand la page s'est ouverte ailleurs (un lien raccourci)
+  function lirePage(page, lien, recu) {
+    const fiche = lireProduit(page.documentElement.outerHTML, recu || lien, recu ? lien : undefined);
     if (fiche && fiche.montant && !fiche.prixBarre) {
       try { corrigerPrix(fiche, prixAffiches(page)); } catch (e) { /* le prix déclaré reste */ }
     }
     return fiche;
+  }
+
+  // Une publication (TikTok, Instagram, Pinterest) n'est pas un article, mais elle montre quelque chose : sa
+  // vignette et sa légende, telles que la page publique les donne (24 décembre 2026)
+  function lirePublication(html) {
+    let post = null;
+    const chercher = function (o, niveau) {
+      if (post || !o || typeof o !== "object" || niveau > 8) return;
+      if (typeof o.desc === "string" && (o.video || o.imagePost)) { post = o; return; }
+      Object.keys(o).forEach(function (cle) { chercher(o[cle], niveau + 1); });
+    };
+    const blocs = html.match(/<script[^>]*type="application\/json"[^>]*>[\s\S]*?<\/script>/gi) || [];
+    blocs.forEach(function (bloc) {
+      if (post || bloc.indexOf('"desc"') === -1) return;
+      try { chercher(JSON.parse(bloc.replace(/^<[^>]*>|<\/script>$/gi, "")), 0); } catch (e) { /* pas du JSON */ }
+    });
+    const balises = lireBalises(html);
+    const premiere = post && post.imagePost && liste(post.imagePost.images)[0];
+    const image = premiere ? liste(premiere.imageURL && premiere.imageURL.urlList)[0] : post && post.video && (post.video.originCover || post.video.cover);
+    // Instagram met ses compteurs devant : « 8,375 likes, 93 comments - sezane le December 22, 2026: "…" »
+    const legende = (post ? post.desc : balises["og:description"] || balises["description"] || "")
+      .replace(/^[^"“«]{0,60}(?:likes?|j[’']aime|comment\w*)\b[^"“«]{0,160}:\s*["“«]\s*([\s\S]*?)\s*(?:["”»]\.?\s*)?$/i, "$1");
+    return { image: chaine(image) || balises["og:image"] || "", legende: legende.trim() };
   }
 
   // Le montant collé à sa devise : « 39,95 € », « 1 299 EUR », « 29€95 », « € 45 »
@@ -887,7 +924,7 @@
     }
   }
 
-  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, lirePage: lirePage, articleDisparu: articleDisparu, demandeConnexion: demandeConnexion, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
+  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, lirePage: lirePage, lirePublication: lirePublication, articleDisparu: articleDisparu, demandeConnexion: demandeConnexion, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
   racine.TinyMoteur = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

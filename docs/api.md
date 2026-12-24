@@ -39,6 +39,8 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 
 **Une lecture qui échoue garde le lien (23 décembre 2026).** Sauf pour un lien invalide ou un excès de demandes, la réponse porte aussi `fiche`, avec `lien`, `lienCanonique`, `boutique` et `marque` : l'envie s'enregistre avec son lien, et rien d'autre n'est deviné. Sur le site d'une marque, `marque` reprend le nom de la boutique (« Zara »), comme quand la page se lit (Pauline, 23 décembre 2026) ; elle reste vide sur un site qui vend plusieurs marques et sur un réseau social.
 
+**L'iPhone prend le relais (24 décembre 2026).** Quand la fonction refuse ou ne trouve ni prix ni photo, l'application ouvre elle-même la page partagée, une fois, et la lit avec le même moteur (`LecteurPage.swift`) : Vinted et Zara se laissent lire ainsi. D'une publication, elle garde la vignette et la légende (`lirePublication`). Si le site refuse aussi l'iPhone ou demande une vérification, on n'insiste pas : l'envie se remplit à la main. La fonction, elle, ne change pas.
+
 **Un lien raccourci n'est jamais une marque (24 décembre 2026).** Les applications partagent des adresses courtes (`pin.it`, `amzn.eu`, `youtu.be`, `….app.link`) : la fonction dit le site quand elle le connaît, sinon `boutique` et `marque` restent vides. Quand le lien a mené à une boutique qui refuse la lecture, `boutique` et `marque` viennent de l'adresse d'arrivée, et `lienCanonique` aussi si c'est la page d'un article, pas un accueil ni une page de connexion ; `lien` reste celui reçu.
 
 Les messages sont écrits pour l'utilisateur, sans détail technique. Exemples :
