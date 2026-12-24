@@ -39,6 +39,8 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 
 **Une lecture qui échoue garde le lien (23 décembre 2026).** Sauf pour un lien invalide ou un excès de demandes, la réponse porte aussi `fiche`, avec `lien`, `lienCanonique`, `boutique` et `marque` : l'envie s'enregistre avec son lien, et rien d'autre n'est deviné. Sur le site d'une marque, `marque` reprend le nom de la boutique (« Zara »), comme quand la page se lit (Pauline, 23 décembre 2026) ; elle reste vide sur un site qui vend plusieurs marques et sur un réseau social.
 
+**Un lien raccourci n'est jamais une marque (24 décembre 2026).** Les applications partagent des adresses courtes (`pin.it`, `amzn.eu`, `youtu.be`, `….app.link`) : la fonction dit le site quand elle le connaît, sinon `boutique` et `marque` restent vides. Quand le lien a mené à une boutique qui refuse la lecture, `boutique` et `marque` viennent de l'adresse d'arrivée, et `lienCanonique` aussi si c'est la page d'un article, pas un accueil ni une page de connexion ; `lien` reste celui reçu.
+
 Les messages sont écrits pour l'utilisateur, sans détail technique. Exemples :
 - 400 : « Ce lien ne fonctionne pas : il doit commencer par https:// »
 - 422 : « Je n'ai pas trouvé d'informations sur cette page. Remplis l'article à la main. »
@@ -207,7 +209,7 @@ Pas de comptes dans Tiny Studio : l'API est ouverte à tous, en lecture seule. E
 
 Une fonction qui va lire l'adresse qu'on lui donne peut être détournée (on parle de SSRF) : pour viser des adresses internes, ou pour se servir d'elle comme relais vers d'autres sites. Les garde-fous :
 - **Adresses** : `https://` et `http://` seulement ; refus de `localhost`, des adresses IP privées ou réservées (10.x, 172.16-31.x, 192.168.x, 127.x, 169.254.x, ::1…) et des adresses IP écrites en chiffres.
-- **Redirections** : trois au plus, chacune revérifiée avec les mêmes règles.
+- **Redirections** : cinq au plus (trois jusqu'au 24 décembre 2026 : un lien raccourci comme `pin.it` en demande davantage), chacune revérifiée avec les mêmes règles.
 - **Délai** : 8 secondes au plus pour la page, sinon 504.
 - **Taille** : on ne lit que les 2 premiers Mo de la page (5 Mo pour une photo).
 - **Type** : la page doit être du HTML (`text/html`), la photo une image.
