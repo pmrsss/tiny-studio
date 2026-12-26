@@ -8,7 +8,7 @@
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-12-24.3";
+  const VERSION = "2026-12-26.1";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -163,6 +163,11 @@
   // La Fnac nomme ses livres « série : titre de la couverture » : on garde ce qui suit « : » (choix de
   // Pauline, 24 novembre 2026), seulement quand le premier mot qui suit est déjà dans ce qui précède
   // (« ACOTAR »), pour ne pas couper un vrai titre (« Sapiens : Une brève histoire de l'humanité »)
+  // Nocibé déclare la teinte à la place du nom (« 00 », 26 décembre 2026) : le nom est le titre affiché
+  REGLES_SITES["nocibe.fr"] = function (html, fiche) {
+    fiche.nom = texteDe(capturer(html, /<h1\b[^>]*>([\s\S]*?)<\/h1>/i)) || fiche.nom;
+  };
+
   REGLES_SITES["fnac.com"] = function (html, fiche) {
     const morceaux = String(fiche.nom || "").split(" : ");
     if (morceaux.length !== 2) return;
@@ -408,6 +413,23 @@
     if (!nom) return null;
     return { "@type": "Product", name: nom, brand: lire("brand", ["content"]), image: lire("image", ["content", "href", "src"]),
       offers: prix ? { price: prix, priceCurrency: lire("priceCurrency", ["content"]) } : undefined };
+  }
+
+  // Le livre écrit dans la page elle-même, son titre et son auteur dans le texte (Mollat, leslibraires.fr,
+  // 26 décembre 2026). Plusieurs livres décrits, c'est une liste : on ne choisit pas
+  function lireLivre(html) {
+    const livres = html.match(/itemtype\s*=\s*["'][^"']*schema\.org\/Book\b[^"']*["']/gi) || [];
+    if (livres.length !== 1) return null;
+    const suite = html.slice(html.indexOf(livres[0]));
+    const lire = function (nom) {
+      const m = suite.match(new RegExp("<([a-z0-9]+)\\b[^>]*\\bitemprop\\s*=\\s*[\"']" + nom + "[\"'][^>]*>", "i"));
+      if (!m) return "";
+      const ecrit = capturer(m[0], /\b(?:content|src|href)\s*=\s*"([^"]+)"/i);
+      return ecrit ? decoder(ecrit).trim() : texteDe(suite.slice(m.index + m[0].length).split(new RegExp("</" + m[1] + "\\s*>", "i"))[0]);
+    };
+    const nom = lire("name"), prix = lire("price");
+    if (!nom) return null;
+    return { "@type": "Book", name: nom, author: lire("author"), image: lire("image"), offers: prix ? { price: prix, priceCurrency: lire("priceCurrency") } : undefined };
   }
 
   // Le produit que la boutique décrit pour ses statistiques (« item_id », « item_name », « price »),
@@ -669,7 +691,7 @@
     // Une page de liste ne donne pas de fiche, même quand elle se déclare produit
     if (produits.length && produits.every(estListe)) return null;
     if (!produits.length) {
-      const trouve = lireMicrodonnees(html) || lireMesures(html, lien);
+      const trouve = lireLivre(html) || lireMicrodonnees(html) || lireMesures(html, lien);
       if (trouve) produits.push(trouve);
     }
     let produit = choisirProduit(produits, lien);
@@ -749,7 +771,8 @@
     } else {
       fiche.nom = sansSiteALaFin(fiche.nom, [titreSite, site, fiche.marque]);
     }
-    fiche.nom = sansRepetition(fiche.nom);
+    // Des balises de mise en forme restées dans le nom (Conforama, 26 décembre 2026)
+    fiche.nom = sansRepetition(fiche.nom.replace(/<\/?[a-z][^<>]*>/gi, " ").replace(/\s+/g, " ").trim());
 
     // La photo
     fiche.image = premier(function (s) { return lireImage(s.image, base); }) || absolue(balises["og:image"] || balises["og:image:secure_url"] || balises["twitter:image"], base);
