@@ -8,7 +8,7 @@
 
   // La version du moteur, À CHANGER À CHAQUE MODIFICATION : un favori installé garde le moteur du jour
   // de son installation. Il envoie sa version au studio, qui demande de le réinstaller quand elle a changé
-  const VERSION = "2026-12-26.1";
+  const VERSION = "2026-12-26.2";
 
   // Les catégories d'objets et leur meuble (contrat, validées par Pauline le 4 novembre 2026, complétées
   // le 19). Les mots se comparent sans accents ni majuscules, au singulier comme au pluriel, en français
@@ -166,6 +166,16 @@
   // Nocibé déclare la teinte à la place du nom (« 00 », 26 décembre 2026) : le nom est le titre affiché
   REGLES_SITES["nocibe.fr"] = function (html, fiche) {
     fiche.nom = texteDe(capturer(html, /<h1\b[^>]*>([\s\S]*?)<\/h1>/i)) || fiche.nom;
+  };
+
+  // Desenio ne dit pas quel format désigne le lien (« ?option=104398 ») : son prix est dans les données de la
+  // page, avec sa promotion (26 décembre 2026)
+  REGLES_SITES["desenio.fr"] = function (html, fiche, contexte, lien) {
+    const option = capturer(lien, /[?&]option=(\d+)/);
+    const m = option && html.replace(/\\"/g, "\"").match(new RegExp("\"id\":" + option + ",[^{}]{0,600}?\"price\":([\\d.]+)(?:,\"campaignPrice\":([\\d.]+))?"));
+    if (!m) return;
+    fiche.prixBarre = ""; fiche.remise = "";
+    poserPrix(fiche, m[2] || m[1], "EUR", m[2] ? m[1] : null);
   };
 
   REGLES_SITES["fnac.com"] = function (html, fiche) {
@@ -373,13 +383,24 @@
   }
 
   // Les produits déclarés, sans descendre dans les listes de produits voisins (« vous aimerez aussi »)
+  // Une librairie peut ranger le prix d'un livre dans l'action d'achat de chaque édition, papier ou numérique
+  // (Eyrolles, 26 décembre 2026) : celui de l'édition du lien, sinon la première
+  function livreAvecPrix(livre) {
+    const prixDe = function (edition) {
+      return liste(edition && edition.potentialAction).map(function (a) { return liste(a && a.expectsAcceptanceOf)[0]; }).find(function (o) { return o && aUnPrix(o.price); });
+    };
+    const editions = [livre].concat(liste(livre.workExample)).filter(prixDe);
+    const sienne = editions.find(function (e) { return e.url && e.url === livre.url; }) || editions[0];
+    return sienne ? Object.assign({}, livre, { offers: prixDe(sienne) }) : livre;
+  }
+
   function rassembler(objet, produits, ariane, profondeur) {
     if (!objet || typeof objet !== "object" || profondeur > 6) return;
     if (Array.isArray(objet)) { objet.forEach(function (o) { rassembler(o, produits, ariane, profondeur + 1); }); return; }
     const types = typesDe(objet);
-    if (types.indexOf("Product") !== -1 || types.indexOf("ProductGroup") !== -1 || types.indexOf("Book") !== -1 || types.indexOf("IndividualProduct") !== -1) produits.push(objet);
+    if (types.indexOf("Product") !== -1 || types.indexOf("ProductGroup") !== -1 || types.indexOf("Book") !== -1 || types.indexOf("IndividualProduct") !== -1) produits.push(types.indexOf("Book") !== -1 && !objet.offers ? livreAvecPrix(objet) : objet);
     if (types.indexOf("BreadcrumbList") !== -1) ariane.push(objet);
-    ["@graph", "mainEntity", "mainEntityOfPage", "workExample"].forEach(function (cle) {
+    ["@graph", "mainEntity", "mainEntityOfPage", "workExample", "dataFeedElement"].forEach(function (cle) {
       if (objet[cle] && typeof objet[cle] === "object") rassembler(objet[cle], produits, ariane, profondeur + 1);
     });
     if (objet.breadcrumb && typeof objet.breadcrumb === "object") rassembler(objet.breadcrumb, produits, ariane, profondeur + 1);
@@ -472,6 +493,11 @@
     try { const u = new URL(adresse, base); return (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/+$/, "").toLowerCase(); } catch (e) { return ""; }
   }
 
+  // La même adresse, paramètres compris, au suivi près
+  function memeAdresse(a, b) {
+    try { return nettoyerLien(new URL(a, b).href) === nettoyerLien(b); } catch (e) { return false; }
+  }
+
   function choisirProduit(produits, lien) {
     if (!produits.length) return null;
     const cible = chemin(lien);
@@ -493,7 +519,7 @@
     });
     let variante = "";
     try { const u = new URL(lien); variante = u.searchParams.get("variant") || u.searchParams.get("v1") || u.searchParams.get("option") || ""; } catch (e) { /* lien sans paramètres */ }
-    const avecPrix = toutes.filter(function (o) { return o.price !== undefined || o.lowPrice !== undefined || liste(o.priceSpecification).some(function (s) { return s && s.price !== undefined && !estPrixBarre(s); }); });
+    const avecPrix = toutes.filter(function (o) { return aUnPrix(o.price) || aUnPrix(o.lowPrice) || liste(o.priceSpecification).some(function (s) { return s && aUnPrix(s.price) && !estPrixBarre(s); }); });
     if (variante) {
       const exacte = avecPrix.find(function (o) { return (o.url && String(o.url).indexOf(variante) !== -1) || String(o.sku || "") === variante; });
       if (exacte) return exacte;
@@ -524,9 +550,12 @@
     return /(Strikethrough|List)Price$/i.test(String((spec && spec.priceType) || ""));
   }
 
+  // Un prix vide ou nul n'en est pas un : Sarenza laisse vide celui des pointures épuisées (26 décembre 2026)
+  function aUnPrix(montant) { return montant !== undefined && montant !== null && nombre(montant) > 0; }
+
   function lirePrix(offre) {
     if (!offre) return null;
-    let montant = offre.price !== undefined ? offre.price : offre.lowPrice;
+    let montant = aUnPrix(offre.price) ? offre.price : offre.lowPrice;
     let devise = offre.priceCurrency;
     const spec = liste(offre.priceSpecification).find(function (s) { return s && !estPrixBarre(s); });
     if (montant === undefined && spec) { montant = spec.price; devise = devise || spec.priceCurrency; }
@@ -715,7 +744,10 @@
     if (variantes.length) {
       let id = "";
       try { id = new URL(lien).searchParams.get("variant") || ""; } catch (e) { /* sans paramètre */ }
-      variante = variantes.find(function (v) { return id && JSON.stringify(v).indexOf(id) !== -1; }) || variantes[0];
+      variante = variantes.find(function (v) { return id && JSON.stringify(v).indexOf(id) !== -1; }) 
+        // Sans variante dans le lien, celle dont l'adresse est exactement la sienne (Byredo, 26 décembre 2026)
+        || variantes.find(function (v) { return [v.url].concat(liste(v.offers).map(function (o) { return o && o.url; })).some(function (a) { return a && memeAdresse(a, lien); }); })
+        || variantes[0];
     }
     const sources = [variante, produit, groupe].filter(Boolean);
     const premier = function (lecture) {
@@ -762,6 +794,9 @@
       fiche.remise = "-" + Math.round((1 - nombre(prix.montant) / nombre(barre.montant)) * 100) + " %";
     }
     if (!fiche.prix && balises["product:price:amount"]) poserPrix(fiche, balises["product:price:amount"], balises["product:price:currency"] || balises["og:price:currency"]);
+    // Le prix hors taxes des mesures, quand la page donne aussi le prix payé (Papier Tigre, 26 décembre 2026)
+    const horsTaxes = nombre(balises["product:pretax_price:amount"] || ""), paye = balises["product:price:amount"];
+    if (aUnPrix(paye) && nombre(paye) > horsTaxes && Math.abs(horsTaxes - fiche.montant) < 0.01) poserPrix(fiche, paye, balises["product:price:currency"] || fiche.devise);
     if (!fiche.prix && balises["price"]) poserPrix(fiche, balises["price"], balises["pricecurrency"]);
 
     // Sans données de produit, le nom vient du titre de partage ou de la page, sans le site ni la marque
@@ -790,7 +825,7 @@
       if (toutes.length > images.length && toutes.some(function (u) { return sansParametres(u) === sansParametres(fiche.image); })) images = toutes;
     });
     const contexte = { images: images, photos: null };
-    if (regle) regle(html, fiche, contexte);
+    if (regle) regle(html, fiche, contexte, lien);
     if (contexte.galerie) contexte.photos = contexte.galerie;
 
     // Les photos de la page, pour choisir celle de l'article (23 novembre 2026) : la photo retenue
@@ -854,7 +889,11 @@
   function lirePage(page, lien, recu) {
     const fiche = lireProduit(page.documentElement.outerHTML, recu || lien, recu ? lien : undefined);
     if (fiche && fiche.montant && !fiche.prixBarre) {
-      try { corrigerPrix(fiche, prixAffiches(page)); } catch (e) { /* le prix déclaré reste */ }
+      try {
+        const prix = prixAffiches(page);
+        ajouterTva(fiche, prix, hoteDe(lien));
+        corrigerPrix(fiche, prix);
+      } catch (e) { /* le prix déclaré reste */ }
     }
     return fiche;
   }
@@ -899,6 +938,15 @@
       trouves.push({ element: e, montant: parseFloat((m[1] || m[4]).replace(/[\s.]/g, "") + "." + (m[2] || m[3] || m[5] || "0")), barre: barre, taille: parseFloat(vue.getComputedStyle(e).fontSize) || 0 });
     }
     return trouves;
+  }
+
+  // Etsy déclare le prix sans la TVA et affiche le prix payé (26 décembre 2026). Il ne se calcule pas : il doit
+  // être écrit sur la page, et le prix déclaré ne pas y être
+  function ajouterTva(fiche, prix, hote) {
+    if (hote !== "etsy.com" || fiche.devise !== "EUR") return;
+    const affiche = function (montant) { return prix.find(function (p) { return !p.barre && Math.abs(p.montant - montant) < 0.011; }); };
+    const paye = affiche(fiche.montant * 1.2);
+    if (paye && !affiche(fiche.montant)) poserPrix(fiche, paye.montant, "EUR");
   }
 
   // Le prix barré et le prix du moment sont dans le même bloc, et l'un des deux est le prix déclaré : sans
