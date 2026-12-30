@@ -9,7 +9,8 @@ const ENTETES = {
 const html = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function page(donnees, { code = 200, titre = "Une liste d’envies", origine }) {
-  const resume = "Choisis sa prochaine surprise.";
+  // Le mot de la liste, sinon l'accroche : le même texte dans l'aperçu du lien et sur la page
+  const resume = donnees.message?.replace(/\s+/g, " ").trim() || "Choisis sa prochaine surprise.";
   return new Response(`<!doctype html>
 <html lang="fr">
 <head>

@@ -111,18 +111,22 @@ function carte(e) {
   return el("li", {}, el("button", { class: `carte ${e.etat}`, "data-id": e.id, onclick: () => ouvrir(e.id) },
     photo(e, "case", pastille(e)), e.marque && el("span", { class: "marque" }, e.marque), el("span", { class: "nom" }, nomDe(e)), ligne(e)));
 }
+// Une envie réservée a quitté la liste : dire qui l'a sortie et pourquoi. Le prénom vient du titre proposé par l'iPhone
+const QUI = donnees.titre?.match(/^Le studio d(?:e |[’'])(\p{Lu}[\p{L}’'-]*)$/u)?.[1] || "La personne qui partage cette liste";
+const partie = ({ titre, raison }) => `${QUI} ${{ achetee: "a déjà acheté un article", plusEnvie: "n’a plus envie d’un article" }[raison] || "a retiré de sa liste un article"} que tu avais réservé${titre ? `\u00a0: ${coller(titre)}` : ""}.`;
+
 function montrer() {
   if (donnees.page === "fermee") return seule("Cette liste n’est plus ouverte", "Demande un nouveau lien à la personne qui te l’a envoyé.");
   if (donnees.page === "panne") return seule("La liste ne s’ouvre pas", "Réessaie dans un moment.", el("button", { class: "rose", onclick: () => location.reload() }, "Réessayer"));
   if (donnees.page === "annulation") return montrerAnnulation();
-  const parties = donnees.parties > 0 && el("p", { class: "note" }, donnees.parties > 1 ? `${donnees.parties} envies que tu avais réservées ne sont plus dans la liste.` : "Une envie que tu avais réservée n’est plus dans la liste.");
+  const parties = donnees.parties.length > 0 && el("div", { class: "note" }, donnees.parties.map((p) => el("p", {}, partie(p))));
   if (!donnees.envies.length) return seule(donnees.titre, "La liste est vide pour l’instant.", parties);
   // Un filtre ne se montre que s'il sert : une longue liste, et des envies des deux côtés
   const utiles = donnees.envies.length < 6 ? [] : FILTRES.filter(([cle]) => { const n = trier(cle).length; return cle === "tout" || cle === choix || (n > 0 && n < donnees.envies.length); });
   if (utiles.length < 2) choix = "tout";
   const place = lieu.querySelector(".filtres")?.scrollLeft;
-  lieu.replaceChildren(enTete(), parties || "",
-    utiles.length > 1 ? el("div", { class: "filtres", role: "group", "aria-label": "Filtrer" }, utiles.map(([cle, nom]) => el("button", { class: "puce", "aria-pressed": String(cle === choix), "data-filtre": cle, onclick: () => { choix = cle; montrer(); lieu.querySelector(`[data-filtre="${cle}"]`).focus(); } }, nom))) : "",
+  lieu.replaceChildren(el("div", { class: "cote" }, enTete(), parties,
+      utiles.length > 1 && el("div", { class: "filtres", role: "group", "aria-label": "Filtrer" }, utiles.map(([cle, nom]) => el("button", { class: "puce", "aria-pressed": String(cle === choix), "data-filtre": cle, onclick: () => { choix = cle; montrer(); lieu.querySelector(`[data-filtre="${cle}"]`).focus({ preventScroll: true }); scrollTo(0, 0); } }, nom)))),
     trier(choix).length ? el("ul", { class: "grille" }, trier(choix).map(carte)) : el("p", { class: "mot rien" }, "Rien avec ce filtre pour l’instant."));
   replier();
   if (place) lieu.querySelector(".filtres").scrollLeft = place;
@@ -158,7 +162,7 @@ function decrire(message) {
   remplir(photo(e, "pres", pastille(e)), e.marque && el("p", { class: "marque" }, e.marque), el("h2", { id: "nom", tabindex: -1 }, nomDe(e)), ligne(e),
     details.map((t) => el("p", { class: "date" }, t)), etat && el("p", { class: "date" }, etat), el("p", { class: "alerte", role: "alert" }, message || ""),
     e.etat === "libre" ? [el("button", { class: "rose", onclick: (c) => reserver(e, c.currentTarget) }, "Réserver"), el("p", { class: "date secret" }, "Ça reste une surprise."), versBoutique(e, "Voir", "clair")]
-      : e.etat === "mienne" ? [versBoutique(e, "Acheter", "rose"), el("button", { class: "clair", onclick: (c) => annuler(e, c.currentTarget) }, "Annuler ma réservation"), e.annulation && garder(e)] : versBoutique(e, "Voir", "clair"));
+      : e.etat === "mienne" ? [versBoutique(e, "Acheter", "rose"), el("button", { class: "clair", onclick: (c) => annuler(e, c.currentTarget) }, "Annuler ma réservation")] : versBoutique(e, "Voir", "clair"));
 }
 
 const PANNE = "Ça n’a pas marché. Vérifie le réseau et réessaie.";
@@ -188,19 +192,9 @@ async function annuler(e, bouton) {
   if (ouverte === e.id) decrire(PANNE);
 }
 
-// Un autre navigateur ne reconnaît pas ce proche : seul ce lien lui permet d'y annuler
-function garder(e) {
-  const adresse = `${location.origin}/l/annuler/${e.annulation}`, dit = el("p", { class: "date", role: "status" }, "Pour annuler depuis un autre appareil.");
-  // Le partage du téléphone, sinon une copie. Fermer le partage sans rien choisir n'est pas une erreur
-  const envoi = async () => {
-    try { if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ title: `Annuler ma réservation\u00a0: ${e.titre || "une envie"}`, url: adresse }); } catch (x) { if (x.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(adresse); dit.textContent = "Lien copié."; } catch { dit.replaceChildren(el("a", { href: adresse }, adresse)); }
-  };
-  return el("div", { class: "garder" }, el("button", { class: "clair", onclick: envoi }, "Garder le lien d’annulation"), dit);
-}
 function confirmer(e) {
   remplir(el("div", { class: "fait" }, photo(e, "petite"), el("span", { class: "coche" }, dessin(22, COCHE))), el("h2", { id: "nom", class: "titre", tabindex: -1 }, "C’est réservé\u00a0!"), el("p", { class: "mot" }, "Les autres proches ne verront pas ton nom."),
-    versBoutique(e, "Acheter", "rose") || el("button", { class: "rose", onclick: () => tiroir.close() }, "Revenir à la liste"), garder(e));
+    versBoutique(e, "Acheter", "rose") || el("button", { class: "rose", onclick: () => tiroir.close() }, "Revenir à la liste"));
 }
 
 // MARK: Le lien d'annulation. L'ouvrir ne suffit pas : une messagerie ouvre les liens toute seule
