@@ -1,0 +1,94 @@
+/* La page des proches, « La vitrine » (L2-03, choix de Pauline, 28 décembre 2026). Les tailles de texte sont en rem :
+   elles suivent le réglage du téléphone */
+@font-face { font-family: Nunito; src: url(Nunito.ttf); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: Fredoka; src: url(Fredoka.ttf); font-weight: 300 700; font-display: swap; }
+:root {
+  --fond: #FAF3E8; --carte: #FFFBF5; --contour: #EAD8C6; --papier: #F6E9D8; --brun: #4A3328; --doux: #7A5C46;
+  --rose: #C9557C; --rose-ombre: #A83E63; --rose-texte: #A83E63; --vert-pale: #E0F0E6; --vert: #28694F;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #262120; --carte: #332D2B; --contour: #4F4642; --papier: #3D3532; --brun: #F5ECE2; --doux: #C9B8AB;
+    --rose-ombre: #8E3354; --rose-texte: #F0A5BD; --vert-pale: #2C4238; --vert: #9BD3B8;
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--fond); -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--brun); font: 600 1rem/1.4 Nunito, system-ui, sans-serif; }
+h1, h2, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+button, a { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:focus { outline: none; } :focus-visible { outline: 3px solid var(--rose-texte); outline-offset: 3px; } h1:focus-visible, h2:focus-visible, .mot:focus-visible { outline: none; }
+
+main { max-width: 1080px; margin: 0 auto; padding: 20px max(20px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+h1 { font: 700 1.44rem/1.15 Fredoka, sans-serif; overflow-wrap: anywhere; text-wrap: balance; }
+.mot { margin-top: 8px; color: var(--doux); text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-line; }
+/* Un très grand texte passe sous le studio au lieu de se serrer à côté */
+.haut { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .haut > div { flex: 1 1 9rem; min-width: 0; } .haut .mot { margin-top: 2px; font-size: .94rem; }
+.court { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .suite { min-height: 44px; margin-bottom: -12px; font-size: .94rem; font-weight: 700; text-decoration: underline; }
+.haut .studio { order: -1; align-self: flex-start; } .studio { flex: none; display: block; width: 60px; } .studio img { display: block; width: 100%; height: auto; border-radius: 22%; }
+.note { margin-top: 12px; padding: 12px 16px; border-radius: 16px; background: var(--papier); font-size: .94rem; } .note p + p { margin-top: 8px; }
+.filtres { display: flex; gap: 8px; margin: 13px -20px 0; padding: 3px 20px; overflow-x: auto; scrollbar-width: none; } .filtres::-webkit-scrollbar { display: none; }
+.puce { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--carte); box-shadow: inset 0 0 0 1.5px var(--contour); font-size: .94rem; font-weight: 700; white-space: nowrap; }
+.puce[aria-pressed="true"] { background: var(--brun); color: var(--fond); box-shadow: none; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr)); gap: 28px 13px; margin-top: 20px; }
+.carte { display: grid; gap: 4px; align-content: start; width: 100%; text-align: left; border-radius: 20px; }
+.photo { position: relative; display: block; overflow: hidden; border-radius: 20px; background: #fff; }
+.photo.case { container-type: inline-size; aspect-ratio: 10 / 11; margin-bottom: 8px; }
+.photo img { position: absolute; max-width: none; opacity: 0; } .photo img.prete { opacity: 1; }
+.photo .sans { inset: 30%; width: 40%; height: 40%; opacity: 1; }
+.reservee .photo img.prete, .reservee .photo .sans { opacity: .35; }
+.etat { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 99px; background: var(--papier); color: var(--brun); font-size: .81rem; font-weight: 800; white-space: nowrap; }
+/* Un grand texte dans une petite carte : la pastille se resserre au lieu d'être coupée */
+.case .etat { font-size: min(.81rem, (100cqi - 53px) / 7.2); }
+.etat.toi { background: var(--vert-pale); color: var(--vert); }
+.marque { font-size: .78rem; font-weight: 800; letter-spacing: .05em; color: var(--doux); text-transform: uppercase; overflow-wrap: anywhere; }
+.nom { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 500 1.03rem/1.25 Fredoka, sans-serif; overflow-wrap: anywhere; }
+.prix { font-size: .94rem; font-weight: 800; } .prix s { margin-left: 6px; font-size: .86em; font-weight: 600; color: var(--doux); }
+.rien { margin-top: 28px; text-align: center; }
+
+.rose, .clair { display: grid; place-items: center; width: 100%; text-align: center; overflow-wrap: anywhere; }
+.rose { min-height: 52px; padding: 8px 16px; border-radius: 16px; background: var(--rose); color: #fff; font-size: 1.19rem; font-weight: 700; box-shadow: 0 3px 0 var(--rose-ombre); }
+.clair { min-height: 48px; padding: 8px 16px; border-radius: 24px; background: var(--carte); box-shadow: inset 0 0 0 1.5px var(--contour); font-weight: 700; }
+[aria-busy="true"] { opacity: .6; cursor: default; }
+
+.tiroir { width: 100%; max-width: 480px; max-height: calc(100dvh - 40px); margin: auto auto 0; padding: 0; border: 0; border-radius: 32px 32px 0 0; background: var(--fond); color: var(--brun); overflow-y: auto; overscroll-behavior: contain; }
+.tiroir::backdrop { background: rgb(40 28 22 / .42); }
+/* La croix reste à sa place quand un grand texte fait défiler la fenêtre */
+.tiroir[open] { display: grid; grid-template-columns: minmax(0, 1fr); } .tiroir > * { grid-area: 1 / 1; }
+.dedans { display: grid; justify-items: center; padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); text-align: center; }
+.photo.pres { width: min(216px, 60vw); aspect-ratio: 14 / 15; } .photo.petite { width: 132px; aspect-ratio: 14 / 15; }
+.dedans .marque { margin-top: 20px; } .dedans h2 { font: 500 1.31rem/1.25 Fredoka, sans-serif; margin-top: 4px; overflow-wrap: anywhere; text-wrap: balance; } .dedans h2.titre { font-weight: 700; font-size: 1.62rem; margin-top: 20px; }
+.dedans .prix { font-size: 1.12rem; margin-top: 8px; } .dedans .mot { margin-top: 4px; } .date { margin-top: 4px; font-size: .88rem; color: var(--doux); overflow-wrap: anywhere; }
+.alerte { margin-top: 12px; text-wrap: balance; font-weight: 800; color: var(--rose-texte); } .alerte:empty { margin: 0; }
+.dedans .rose { margin: 20px 0 15px; } .dedans .secret { margin: -4px 0 15px; } .dedans .alerte + .clair { margin-top: 20px; } .dedans .date:empty { display: none; } .date a { text-decoration: underline; }
+.fermer { position: sticky; top: 16px; margin: 16px; place-self: start end; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--papier); }
+.fait { position: relative; } .coche { position: absolute; right: -12px; bottom: -10px; width: 42px; height: 42px; border-radius: 50%; background: var(--rose); color: #fff; border: 3px solid var(--fond); display: grid; place-items: center; }
+
+.seule { min-height: calc(100dvh - 68px - env(safe-area-inset-bottom)); max-width: 360px; margin: 0 auto; padding-bottom: 60px; display: grid; align-content: center; justify-items: center; text-align: center; }
+.seule .studio { width: 200px; } .seule h1 { margin-top: 28px; font-size: min(1.56rem, 18vw); } .seule .rose { margin-top: 28px; } .seule .mot { text-wrap: balance; }
+
+/* L'iPhone et l'iPad ne donnent leur taille de texte qu'à cette police-là : 17 points au lieu de 16 au réglage courant */
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html { font: -apple-system-body; } .grille { grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr)); }
+}
+/* Les paliers en em : un texte agrandi dans le navigateur rend la mise en page étroite, sans photo géante */
+@media (min-width: 43.75em) {
+  main { padding-top: 52px; }
+  .haut { gap: 20px; } .haut .studio { width: 120px; align-self: center; } .haut h1 { font-size: 1.7rem; } .haut .mot { max-width: 30rem; margin-top: 4px; font-size: 1rem; } .note { width: fit-content; margin-top: 20px; }
+  .filtres { margin-top: 25px; } .grille { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 40px 20px; margin-top: 28px; }
+  .tiroir { margin: auto; border-radius: 32px; } .dedans { padding: 40px 40px 40px; }
+}
+/* Sur ordinateur, le studio reste en place à gauche, seules les envies défilent (Pauline, 30 décembre 2026) */
+@media (min-width: 60em) {
+  main:has(.cote) { max-width: 1280px; padding: 0 40px; display: grid; grid-template-columns: clamp(260px, 26vw, 340px) minmax(0, 1fr); column-gap: 60px; align-items: start; }
+  .cote { position: sticky; top: 0; max-height: 100dvh; margin: 0 -4px; padding: 60px 4px 40px; overflow-y: auto; scrollbar-width: none; } .cote::-webkit-scrollbar { display: none; }
+  .haut { flex-direction: column; align-items: flex-start; gap: 28px; } .haut > div { flex: none; width: 100%; } .haut .studio { width: clamp(120px, 100dvh - 440px, 100%); align-self: flex-start; } .haut .studio img { border-radius: 40px; }
+  .haut h1 { font-size: 2.1rem; } .haut .mot { margin-top: 8px; font-size: 1.1rem; } .court { -webkit-line-clamp: 4; }
+  .filtres { flex-wrap: wrap; margin: 28px 0 0; padding: 0; overflow: visible; } .grille { margin: 0; padding: 60px 0; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); } .rien { margin: 0; padding: 60px 0; text-align: left; }
+}
+@media (hover: hover) { .carte:hover .nom { text-decoration: underline; text-underline-offset: 3px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .photo img { transition: opacity .2s; }
+  .tiroir[open] { animation: monter .28s cubic-bezier(.2, .8, .2, 1); } @keyframes monter { from { translate: 0 40px; opacity: 0; } }
+}

@@ -3,7 +3,9 @@
 // le même que celui du favori) et rend la fiche en JSON. Elle ne stocke rien et n'utilise aucune clé.
 import "../../site/moteur.js";
 
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+// Le service dit qui il est et où le trouver, à la suite d'un nom de navigateur : seul, son nom fait refuser
+// quelques boutiques (mesuré sur 85 le 30 décembre 2026)
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 TinyStudio/1.0 (+https://tiny-studio.app)";
 const DELAI_MS = 8000;
 const TAILLE_MAX = 2 * 1024 * 1024;
 // Un lien raccourci d'application en demande plus qu'une boutique : zara.app.link en passe plusieurs avant l'article
@@ -21,6 +23,7 @@ const MESSAGES = {
   "site-occupe": "Cette boutique reçoit trop de demandes en ce moment. Réessaie dans une minute, ou remplis l'article à la main.",
   "article-disparu": "La boutique ne montre plus cet article : il n'est peut-être plus en vente. Le lien est gardé : remplis le reste à la main.",
   "publication": "C'est une publication, pas un article. Colle plutôt le lien de la page de la boutique.",
+  "boutique-retiree": "Cette boutique ne permet pas la lecture. Remplis l'article à la main.",
   "delai-depasse": "Ce site met trop de temps à répondre. Remplis l'article à la main."
 };
 
@@ -144,10 +147,12 @@ async function lireCorps(r) {
 }
 
 // Va chercher une page en suivant elle-même les redirections, cinq au plus, chacune revérifiée. Rend
-// l'adresse d'arrivée, ou null quand une redirection mène où il ne faut pas
+// l'adresse d'arrivée, ou null quand une redirection mène où il ne faut pas. Une boutique qui a demandé à ne
+// plus être lue n'est pas appelée, même au bout d'un lien raccourci : la réponse n'a alors pas de « r »
 async function chercher(depart, signal) {
   let cible = depart;
   for (let saut = 0; ; saut++) {
+    if (globalThis.TinyMoteur.boutiqueRetiree(cible.toString())) return { cible };
     const r = await fetch(cible.toString(), {
       redirect: "manual",
       signal,
@@ -183,6 +188,7 @@ export async function onRequestGet({ request }) {
     if (!page) return echec(502, "site-refuse");
     const r = page.r;
     cible = page.cible;
+    if (!r) return echec(422, "boutique-retiree");
     code = r.status;
     if (moteur.nomDuReseau(cible.toString())) return echec(422, "publication");
     // La boutique est là, l'article non
@@ -205,7 +211,7 @@ export async function onRequestGet({ request }) {
         enEuros.searchParams.set("currency", "EUR");
         enEuros.searchParams.set("country", "FR");
         const seconde = await chercher(enEuros, controle.signal);
-        if (seconde && seconde.r.ok) {
+        if (seconde && seconde.r && seconde.r.ok) {
           const lue = moteur.lireProduit(await lireCorps(seconde.r), recu, seconde.cible.toString());
           if (lue && /€$/.test(lue.prix)) { lue.lienCanonique = fiche.lienCanonique; fiche = lue; }
         }

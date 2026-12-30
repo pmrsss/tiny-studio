@@ -1,0 +1,6 @@
+# Les réglages du site chez Cloudflare Pages (L2-04). pousser-depot.sh le dépose à la racine du dépôt sous le nom
+# wrangler.toml. SERVEUR relie la page des proches au serveur, sans montrer son adresse
+name = "tiny-studio"
+pages_build_output_dir = "site"
+compatibility_date = "2026-10-19"
+services = [{ binding = "SERVEUR", service = "tiny-studio-serveur" }]
