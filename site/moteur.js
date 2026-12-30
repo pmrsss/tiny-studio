@@ -48,6 +48,11 @@
     "youtube.com": "YouTube", "youtu.be": "YouTube", "snapchat.com": "Snapchat", "x.com": "X", "twitter.com": "X"
   };
 
+  // Les boutiques qui ont demandé à ne plus être lues (L4-05) : leur adresse sans « www. », « exemple.fr », vaut
+  // aussi pour « m.exemple.fr ». Leur envie garde le lien et se remplit à la main. Le service du site suit cette
+  // liste dès sa mise en ligne ; l'iPhone et l'extension l'embarquent avec leur version suivante
+  const RETIREES = [];
+
   // Les paramètres d'une adresse qui désignent une variante (couleur, modèle) : deux couleurs d'un même
   // sac sont deux envies, le lien canonique les garde. Les autres ne servent pas à reconnaître l'article
   // quand la boutique déclare elle-même son adresse
@@ -277,6 +282,11 @@
     if (!u) return "";
     if (/(^|\.)pinterest\.[a-z]{2,3}(\.[a-z]{2})?$/.test(u.hostname)) return "Pinterest";
     return RESEAUX[Object.keys(RESEAUX).find(function (h) { return u.hostname === h || u.hostname.endsWith("." + h); })] || "";
+  }
+
+  function boutiqueRetiree(lien) {
+    const u = adresseDe(lien), hote = u ? u.hostname.replace(/\.+$/, "") : "";
+    return RETIREES.some(function (h) { return hote === h || hote.endsWith("." + h); });
   }
 
   // Le dernier morceau utile d'un chemin : « /p/sac-kat-A6997.html » donne « sac-kat-a6997 »
@@ -706,7 +716,7 @@
   function lireProduit(html, lien, finale) {
     html = String(html || "");
     const lienRecu = lien;
-    if (nomDuReseau(finale || lien)) return null;
+    if (nomDuReseau(finale || lien) || boutiqueRetiree(finale || lien)) return null;
     if (finale && articleDisparu(lien, finale)) return null;
     if (finale && sansPrefixe(hoteDe(finale)) !== sansPrefixe(hoteDe(lien))) lien = finale;
     const base = finale || lien;
@@ -981,7 +991,7 @@
     }
   }
 
-  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, lirePage: lirePage, articleDisparu: articleDisparu, nomDuReseau: nomDuReseau, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
+  const api = { VERSION: VERSION, nomPropre: nomPropre, lireProduit: lireProduit, lirePage: lirePage, articleDisparu: articleDisparu, nomDuReseau: nomDuReseau, boutiqueRetiree: boutiqueRetiree, RETIREES: RETIREES, lienCanonique: lienCanonique, nettoyerLien: nettoyerLien, nomBoutique: nomBoutique, nombre: nombre, formaterPrix: formaterPrix, trouverCategorie: trouverCategorie, CATEGORIES: CATEGORIES, PLATEFORMES: PLATEFORMES };
   racine.TinyMoteur = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

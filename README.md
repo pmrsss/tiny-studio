@@ -2,7 +2,7 @@
 
 Une pièce à vivre illustrée où l'on range les articles repérés en ligne : les livres dans la bibliothèque, les vêtements dans le dressing, la déco sur la commode, les produits de beauté dans la coiffeuse, et tout le reste dans le coffre fourre-tout.
 
-**En ligne :** https://tiny-studio-b9f.pages.dev
+**En ligne :** https://tiny-studio.app
 
 ## Pour qui ?
 Pour moi d'abord, et pour toutes les personnes qui repèrent des articles sur plein de sites différents et finissent par les perdre.

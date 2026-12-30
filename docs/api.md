@@ -10,7 +10,7 @@ Tiny Studio n'a ni comptes ni base de données : les articles restent dans le na
 
 ## Où elle vit
 
-Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), servie à la même adresse que l'application : `https://tiny-studio-b9f.pages.dev/api/produit`.
+Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), servie à la même adresse que l'application : `https://tiny-studio.app/api/produit`.
 
 ## Endpoint 1 : lire un produit
 
@@ -32,6 +32,7 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 | 422 | La page a été lue, mais on n'y trouve aucune information de produit | `{ "erreur": "rien-trouve", "message": "…" }` |
 | 422 | L'article n'est plus en vente : page absente, ou renvoi vers une liste ou l'accueil | `{ "erreur": "article-disparu", "message": "…" }` |
 | 422 | Une publication d'un réseau social, pas un article : la page n'est pas demandée | `{ "erreur": "publication", "message": "…" }` |
+| 422 | La boutique a demandé à ne plus être lue : sa page n'est pas demandée | `{ "erreur": "boutique-retiree", "message": "…" }` |
 | 429 | Trop de demandes depuis la même adresse | `{ "erreur": "trop-de-demandes", "message": "…" }` |
 | 502 | Le site refuse d'être lu (403, page anti-robot, renvoi vers une page d'erreur) ou répond en erreur | `{ "erreur": "site-refuse", "message": "…" }` |
 | 503 | La boutique répond « trop de demandes » et donne un délai (Shopify) : réessayer dans une minute suffit | `{ "erreur": "site-occupe", "message": "…" }` |
@@ -40,6 +41,10 @@ Une fonction Cloudflare Pages (`functions/api/produit.js` dans le dépôt), serv
 **Une lecture qui échoue garde le lien (23 décembre 2026).** Sauf pour un lien invalide ou un excès de demandes, la réponse porte aussi `fiche`, avec `lien`, `lienCanonique`, `boutique` et `marque` : l'envie s'enregistre avec son lien, et rien d'autre n'est deviné. Sur le site d'une marque, `marque` reprend le nom de la boutique (« Zara »), comme quand la page se lit (Pauline, 23 décembre 2026) ; elle reste vide sur un site qui vend plusieurs marques et sur un réseau social.
 
 **L'iPhone prend le relais (24 décembre 2026).** Quand la fonction refuse ou ne trouve ni prix ni photo, l'application ouvre elle-même la page partagée, une fois, et la lit avec le même moteur (`LecteurPage.swift`) : Vinted et Zara se laissent lire ainsi. Si le site refuse aussi l'iPhone ou demande une vérification, on n'insiste pas : l'envie se remplit à la main. La fonction, elle, ne change pas.
+
+**Le service dit son nom (30 décembre 2026).** Il se présente aux boutiques comme `TinyStudio/1.0 (+https://tiny-studio.app)`, à la suite d'un nom de navigateur. Mesuré sur 85 boutiques : 56 fiches complètes, contre 55 sans ce nom et 53 avec lui seul.
+
+**Une boutique peut demander à ne plus être lue (30 décembre 2026).** Son adresse s'ajoute à `RETIREES`, dans `moteur.js`. Le service n'appelle plus sa page, même au bout d'un lien raccourci, et l'iPhone ne l'ouvre pas à sa place. L'envie garde son lien et se remplit à la main. Le service suit la liste dès sa mise en ligne ; ce qui est lu sur l'appareil (menu Partager de Safari, extension Chrome, favori) la suit à sa version suivante.
 
 **Les réseaux sociaux ne se rangent pas (Pauline, 24 décembre 2026).** TikTok, Instagram, Pinterest, Facebook, Threads, YouTube, Snapchat et X montrent des idées, pas des articles : nom et prix n'y sont jamais sûrs. Un lien collé ou partagé reçoit un message qui invite à donner la page de la boutique. Les publications déjà rangées restent. La lecture d'une vignette et d'une légende, essayée le même jour, est dans l'historique (commit `1339eb4`), pour un éventuel carnet d'inspirations.
 
