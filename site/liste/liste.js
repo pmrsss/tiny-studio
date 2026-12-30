@@ -98,7 +98,7 @@ const ACCROCHE = "Choisis sa prochaine surprise.";
 let deplie = false;
 const enTete = () => el("header", { class: "haut" }, el("div", {}, el("h1", {}, donnees.titre), el("p", { class: "mot" }, donnees.message || ACCROCHE)), studio());
 function replier() {
-  const mot = lieu.querySelector(".haut .mot"); if (deplie) return;
+  const mot = lieu.querySelector(".haut .mot"); if (deplie || !donnees.message) return;
   mot.classList.add("court"); if (mot.scrollHeight <= mot.clientHeight + 1) return mot.classList.remove("court");
   const suite = el("button", { class: "suite", onclick: () => { deplie = true; mot.classList.remove("court"); suite.remove(); mot.tabIndex = -1; mot.focus(); } }, "Lire la suite"); mot.after(suite);
 }
@@ -148,8 +148,9 @@ const tiroir = el("dialog", { class: "tiroir", "aria-labelledby": "nom", onclick
 document.body.append(tiroir);
 
 function remplir(...contenu) {
-  tiroir.replaceChildren(el("div", { class: "dedans" }, ...contenu, el("button", { class: "fermer", "aria-label": "Fermer", onclick: () => tiroir.close() }, dessin(16, CROIX))));
-  tiroir.scrollTop = 0; tiroir.querySelector("#nom")?.focus({ preventScroll: true });
+  tiroir.replaceChildren(el("div", { class: "dedans" }, ...contenu), el("button", { class: "fermer", "aria-label": "Fermer", onclick: () => tiroir.close() }, dessin(16, CROIX)));
+  // Safari défile jusqu'au titre malgré preventScroll : la fenêtre s'ouvre en haut, photo comprise
+  const enHaut = () => { tiroir.scrollTop = 0; }; tiroir.querySelector("#nom")?.focus({ preventScroll: true }); enHaut(); requestAnimationFrame(enHaut);
 }
 function ouvrir(id) { ouverte = id; if (!tiroir.open) tiroir.showModal(); decrire(); }
 
