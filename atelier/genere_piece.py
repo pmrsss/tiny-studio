@@ -6,7 +6,7 @@ z vers le haut. Le mur de gauche est le plan x = 0, le mur de droite le plan y =
 Ce fichier pose le socle, le sol et l'épaisseur des murs, les badges et les boutons des meubles ;
 la pièce elle-même (murs, mobilier, déco) est dessinée dans piece_par_defaut.py.
 
-Usage : python3 atelier/genere_piece.py index.html
+Usage : python3 atelier/genere_piece.py studio.html
 """
 import math
 import sys

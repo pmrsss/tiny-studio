@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Le favori Tiny Studio</title>
   <link rel="icon" type="image/png" sizes="32x32" href="partage/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="partage/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
@@ -45,7 +46,7 @@
 </head>
 <body>
   <main>
-    <a class="retour" href="./">← Tiny Studio</a>
+    <a class="retour" href="studio">← Tiny Studio</a>
     <h1>Le favori « Ranger dans Tiny Studio »</h1>
     <p class="intro">Sur la page d’un produit, un clic sur ce favori lit la page ouverte et ouvre Tiny Studio avec l’article déjà rempli. Il marche aussi sur les sites qui refusent la lecture par lien, comme Zara ou Zalando.</p>
 
@@ -79,7 +80,7 @@
 
   <script>
     // Un favori installé avant le 19 novembre 2026 visait cette page au lieu du studio : il y est renvoyé
-    if (location.hash.indexOf("#ajout=") === 0) location.replace(location.pathname.replace(/[^/]*$/, "") + location.hash);
+    if (location.hash.indexOf("#ajout=") === 0) location.replace(location.pathname.replace(/[^/]*$/, "studio") + location.hash);
   </script>
   <script>
     // Le favori est le moteur lui-même (moteur.js), suivi de quelques lignes : il lit la page ouverte,
@@ -97,8 +98,8 @@
         const moteur = source.split("\n").filter(function (l) { return !/^\s*\/\//.test(l); })
           .map(function (l) { return l.trim(); }).join("\n")
           .replace(/\}\)\(typeof globalThis[^;]*;\s*$/, "})(R);");
-        // Le dossier de la page, quelle que soit la forme de son adresse (« /favori » chez Cloudflare, « /favori.html » ailleurs)
-        const cible = location.origin + location.pathname.replace(/[^/]*$/, "");
+        // Le studio, à côté de cette page, quelle que soit la forme de son adresse (« /favori » chez Cloudflare, « /favori.html » ailleurs)
+        const cible = location.origin + location.pathname.replace(/[^/]*$/, "studio");
         code = "(function(){var R={};\n" + moteur + "\n" +
           "var f=R.TinyMoteur.lirePage(document,location.href);" +
           "if(!f){alert('Tiny Studio ne trouve pas d\\'article sur cette page. Ouvre la page d\\'un seul article, puis réessaie.');return;}f.v=R.TinyMoteur.VERSION;" +

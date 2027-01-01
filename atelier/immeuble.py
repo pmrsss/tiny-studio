@@ -19,7 +19,7 @@ et lumière.
 Même repère, même projection et même lumière que la pièce : la lumière vient de la droite, une face
 tournée vers +x est éclairée, une face tournée vers +y est à l'ombre, les dessus sont les plus clairs.
 
-Usage, depuis maquette/ : python3 atelier/immeuble.py index.html
+Usage, depuis maquette/ : python3 atelier/immeuble.py studio.html
 Il insère dans la page, entre les marqueurs <!-- IMMEUBLE --> et <!-- /IMMEUBLE -->, un modèle
 (<template id="immeuble">) : un SVG à poser par-dessus la pièce, au même repère, en cinq calques (le
 sol, les murs, les battants de la porte, ce qui est posé devant, le toit), pour que l'entrée les

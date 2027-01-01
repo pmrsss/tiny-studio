@@ -8,7 +8,7 @@ import sys
 
 import facades_douces
 
-page = open("index.html", encoding="utf-8").read()
+page = open("studio.html", encoding="utf-8").read()
 # L'immeuble du 22 octobre, redessiné par son générateur : la page porte désormais la façade choisie
 import immeuble
 actuel = immeuble.svg

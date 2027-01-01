@@ -4,7 +4,7 @@ meuble seul, vu de près à la même échelle, deux ou trois variantes côte à 
 là pour comparer.
 
 Elle ne touche pas au générateur : les meubles et les couleurs sont remplacés le temps du dessin
-(inspirations.py). index.html ne change pas.
+(inspirations.py). studio.html ne change pas.
 
 Usage, depuis maquette/ : python3 atelier/planche_inspirations.py ../planches/meubles-inspirations.html
 """

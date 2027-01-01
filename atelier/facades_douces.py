@@ -11,7 +11,7 @@ la recouvre exactement, pour qu'elle puisse s'effacer et laisser voir le studio 
 Chaque façade rend cinq calques, que l'entrée fait partir un à un : sol, murs, battants, devant, toit.
 Elle remplace le dessin d'atelier/immeuble.py, gardé pour mémoire.
 
-Usage, depuis maquette/ : python3 atelier/facades_douces.py index.html
+Usage, depuis maquette/ : python3 atelier/facades_douces.py studio.html
 La façade choisie s'insère dans la page, entre les marqueurs <!-- IMMEUBLE --> et <!-- /IMMEUBLE -->.
 """
 import math

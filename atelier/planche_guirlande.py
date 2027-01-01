@@ -1,5 +1,5 @@
 """Planche de la guirlande : les boules en papier de riz en style doux, dans la pièce validée par Pauline
-(disposition E), le jour, le soir et la nuit, sur un écran d'iPhone. Elle n'écrit que la planche : index.html et
+(disposition E), le jour, le soir et la nuit, sur un écran d'iPhone. Elle n'écrit que la planche : studio.html et
 l'iPhone ne changent pas tant que Pauline n'a pas choisi (21 décembre 2026).
 
 Usage, depuis maquette/ : python3 atelier/planche_guirlande.py ../planches/guirlande.html

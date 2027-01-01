@@ -401,6 +401,11 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 .bouton-meuble:hover { border-color: var(--rose); }
 .bouton-meuble:focus-visible { outline: 3px dashed var(--focus); outline-offset: 2px; }
 /* Le navigateur refuse d'enregistrer : un message discret sous le logo */
+.marque a { color: inherit; text-decoration: none; border-radius: 12px; }
+.marque a:focus-visible { outline: 3px dashed var(--focus); outline-offset: 3px; }
+/* Le studio d'essai le dit sous le nom, à la place et dans la taille du message de stockage */
+.avis-essai { margin: 8px auto 0; max-width: 34em; font: 700 13px Nunito, sans-serif; color: var(--brun-doux); }
+.avis-essai[hidden] { display: none; }
 .alerte-stockage { margin: 8px auto 0; max-width: 34em; font: 700 13px Nunito, sans-serif; color: var(--rose-texte); }
 .vignette-neutre { width: 56% !important; height: 56% !important; opacity: 0.45; }
 /* L'annonce pour les lecteurs d'écran : invisible à l'œil */
@@ -657,6 +662,7 @@ body::after {
 @media (max-width: 1080px) {
   .menu, .pied { display: none; }
   .entete { width: calc(100% - 64px); padding: 18px 0 0; text-align: left; }
+  .alerte-stockage, .avis-essai { margin-left: 0; }
   .marque { font-size: 34px; line-height: 52px; }
   .scene { display: flex; flex-direction: column; margin-top: 0; padding-bottom: 136px; }
   .cadre-piece { width: clamp(260px, calc((100vh - 270px) * 458 / 496), 610px); margin: auto; }  /* 260 px au moins, téléphone couché */
@@ -670,7 +676,7 @@ body::after {
   body { min-height: 100dvh; position: relative; }
   .entete { display: flex; flex-wrap: wrap; align-items: center; width: calc(100% - 32px); padding: 12px 0 0; }
   .marque { font-size: 28px; line-height: 46px; }
-  .alerte-stockage { flex-basis: 100%; margin: 6px 0 0; }
+  .alerte-stockage, .avis-essai { flex-basis: 100%; margin: 6px 0 0; }
   .scene { position: static; }
   /* La barre des meubles devient un tiroir pleine largeur, arrondi en haut, inspiré d'une app de stickers
      (choix de Pauline, 20 octobre 2026), avec la marge de sécurité de l'iPhone en bas. Miel jusqu'au
@@ -740,6 +746,7 @@ body::after {
 @media (min-width: 1081px) {
   .entete { display: flex; align-items: baseline; gap: 16px; width: calc(100% - 64px); padding: 18px 0 0; text-align: left; }
   .marque { font-size: 34px; line-height: 52px; }
+  .alerte-stockage, .avis-essai { margin: 0; max-width: calc(100vw - 720px); }  /* à côté du nom, jamais sous les boutons du haut */
   /* Les meubles à gauche, le studio à droite, tous deux à mi-hauteur (Pauline, 24 décembre 2026) */
   .scene { width: calc(100% - 64px); grid-template-columns: 304px minmax(0, 1fr); align-items: center; margin-top: 0; padding: 0 0 46px 32px; }
   .cadre-piece { grid-row: 1; max-width: none; width: min(100%, calc((100vh - 176px) * 458 / 496)); justify-self: center; }
@@ -774,7 +781,6 @@ body::after {
 .porte[hidden] { display: none !important; }
 
 @media (max-width: 600px) {
-  .marque { cursor: pointer; }
   /* La pièce prend toute la largeur de l'écran, sans rien couper : rognée au bord de la page, elle
      perdait l'épaisseur du mur de gauche et le coin du socle, et son ombre finissait en ligne droite
      (retour de Pauline sur iPhone, 21 octobre 2026) */
@@ -837,6 +843,7 @@ body::after {
    puis la façade et le toit s'effacent et dévoilent le studio ; la pièce prend sa place avec ses murs et
    son sol, les meubles arrivent pendant la fin du mouvement, enfin le tiroir monte et le « + » apparaît */
 .porte > :not(.porte-piece) { transition: opacity 0.2s ease, transform 0.2s ease; }
+.porte-directe .porte-etapes, .porte-directe .porte-entrer { visibility: hidden; }
 .porte.sortie { pointer-events: none; }
 .porte.sortie > :not(.porte-piece) { opacity: 0; transform: translateY(10px); }
 .porte.fondu::before { opacity: 0; }

@@ -8,7 +8,7 @@ départager par Pauline (22 décembre 2026).
 icone(style, cle) rend un <svg> complet. La planche : atelier/planche_icones.py.
 
 Choix de Pauline, 22 décembre 2026 : les icônes d'avant restent, sauf la commode et le coffre, qui prennent
-le style « trait ». Pour les poser dans la page, depuis maquette/ : python3 atelier/icones_meubles.py index.html
+le style « trait ». Pour les poser dans la page, depuis maquette/ : python3 atelier/icones_meubles.py studio.html
 L'iPhone reprend ensuite les icônes de la page, avec atelier/exporte_piece.swift.
 """
 import re

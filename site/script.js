@@ -60,8 +60,13 @@ function lireArticles() {
 }
 
 function enregistrerArticles() {
-  const contenu = {};
-  Object.keys(meubles).forEach(function (cle) { contenu[cle] = meubles[cle].articles; });
+  const contenu = {}, aSoi = function (a) { return !a.exemple; };
+  // Le studio d'essai : les exemples ne s'enregistrent pas, et laissent la place au premier article rangé
+  const commence = Object.keys(meubles).some(function (cle) { return meubles[cle].articles.some(aSoi); });
+  Object.keys(meubles).forEach(function (cle) {
+    contenu[cle] = meubles[cle].articles.filter(aSoi);
+    if (commence) meubles[cle].articles = contenu[cle];
+  });
   try {
     localStorage.setItem(CLE_ARTICLES, JSON.stringify(contenu));
     stockageOk = true;
@@ -83,6 +88,45 @@ function meubleDe(article) {
 }
 
 lireArticles();
+
+// Le studio d'essai (L4-15, 1er janvier 2027) : « Essayer le studio », sur la vitrine, ouvre ?essai. Le studio est
+// rempli de nos exemples, jamais vide (règle de Pauline, 31 décembre 2026) : des articles sans marque, avec nos propres
+// photos. Ils laissent la place dès le premier article rangé (enregistrerArticles)
+const ESSAI = {
+  dressing: [
+    { nom: "Robe noire plissée", prix: "44,90 €", prixBarre: "59,90 €", remise: "-25 %", image: "robe" },
+    { nom: "Trench beige", prix: "119,90 €", image: "trench" },
+    { nom: "Veste en jean", prix: "69,90 €", image: "jean" },
+    { nom: "Pull en laine", prix: "59,90 €", image: "pull" },
+    { nom: "T-shirt blanc", prix: "19,90 €", image: "tshirt" }
+  ],
+  deco: [
+    { nom: "Lampe boule", prix: "59,90 €", image: "lampe" },
+    { nom: "Tulipes et vase", prix: "34,90 €", image: "tulipes" },
+    { nom: "Tabouret rouge", prix: "49,90 €", image: "tabouret" }
+  ],
+  bibliotheque: [
+    { nom: "Romans d’occasion", prix: "24,50 €", image: "romans" },
+    { nom: "Cadre photo", prix: "17,90 €", image: "cadre" }
+  ]
+};
+
+function aDesArticles() {
+  try {
+    const ranges = JSON.parse(localStorage.getItem(CLE_ARTICLES)) || {};
+    return Object.keys(ranges).some(function (cle) { return Array.isArray(ranges[cle]) && ranges[cle].length > 0; });
+  } catch (e) { return false; }
+}
+
+const enEssai = new URLSearchParams(location.search).has("essai") && !aDesArticles();
+if (enEssai) {
+  Object.keys(meubles).forEach(function (cle) {
+    meubles[cle].articles = (ESSAI[cle] || []).map(function (a) {
+      return Object.assign({ id: "exemple-" + a.image, exemple: true, marque: "Marque" }, a, { image: "vitrine/exemples/" + a.image + ".webp" });
+    });
+  });
+  document.getElementById("avis-essai").hidden = false;
+}
 signalerStockage();
 
 // Le tag « Acheté » : il se coche et se décoche sur chaque fiche, et le navigateur s'en souvient
@@ -93,7 +137,9 @@ function lireAchats() {
 }
 
 function enregistrerAchats(achats) {
-  try { localStorage.setItem(CLE_ACHATS, JSON.stringify(achats)); } catch (e) { stockageOk = false; }
+  // Un exemple de l'essai coché « Acheté » s'oublie avec lui
+  const gardes = Object.fromEntries(Object.entries(achats).filter(function (a) { return a[0].indexOf("exemple-") !== 0; }));
+  try { localStorage.setItem(CLE_ACHATS, JSON.stringify(gardes)); } catch (e) { stockageOk = false; }
   signalerStockage();
 }
 
@@ -284,7 +330,7 @@ function fiche(article) {
   // Sans photo, ou si la photo ne se charge pas : une vignette neutre, l'icône du meuble
   const cleMeuble = article.meuble || meubleDe(article) || "coffre";
   const neutre = '<svg class="vignette-neutre"><use href="#ic-' + cleMeuble + '" /></svg>';
-  if (article.image && cleMeuble === "bibliotheque") {
+  if (article.image && cleMeuble === "bibliotheque" && !article.exemple) {
     // Un livre, un carnet : la couverture entière, centrée, posée sur fond blanc, avec une ombre douce
     visuel.style.background = "#FFFFFF";
     visuel.classList.add("visuel-livre");
@@ -560,7 +606,9 @@ function remplirPanneau(cle) {
   const estVide = meuble.articles.length === 0;
   liste.hidden = estVide;
   vide.hidden = !estVide;
-  document.getElementById("panneau-note").hidden = estVide || meuble.articles.every(function (a) { return a.lien; });
+  const note = document.getElementById("panneau-note");
+  note.hidden = estVide || meuble.articles.every(function (a) { return a.lien; });
+  if (enEssai) note.textContent = "Les exemples laisseront la place à ton premier article.";
   document.getElementById("vide-texte").textContent = meuble.vide;
 }
 
@@ -963,6 +1011,8 @@ formulaire.addEventListener("submit", function (evenement) {
       delete article.fond; delete article.cadre; delete article.plein; delete article.analyse;
     }
     Object.assign(article, infos);
+    // Un exemple de l'essai, une fois modifié, a un vrai lien : il est à elle et s'enregistre
+    if (article.exemple) { delete article.exemple; article.id = "ajout-" + Date.now(); article.meuble = cle; }
     if (cle !== depart) {
       meubles[depart].articles.splice(meubles[depart].articles.indexOf(article), 1);
       article.meuble = cle;
@@ -1217,7 +1267,8 @@ function dessinerStore() {
 }
 dessinerStore();
 
-// La porte d'entrée : à la première ouverture sur téléphone, puis quand on touche le nom de l'app
+// La porte d'entrée : à la première ouverture sur téléphone. En venant de la vitrine (?essai), elle s'ouvre toute
+// seule : la vitrine a déjà dit ce que ses textes et son bouton disent
 const CLE_PORTE = "tiny-studio-porte-vue";
 const porte = document.getElementById("porte");
 const racine = document.documentElement;
@@ -1336,29 +1387,6 @@ function ouvrirBattants(piece, duree) {
 
 document.getElementById("porte-entrer").addEventListener("click", entrer);
 
-// Le nom de l'app ramène à la porte d'entrée, sur téléphone
-const nomApp = document.querySelector(".marque");
-function brancherNomApp() {
-  if (surTelephone.matches) {
-    nomApp.setAttribute("role", "button");
-    nomApp.tabIndex = 0;
-    nomApp.setAttribute("aria-label", "Revoir l'accueil de Tiny Studio");
-  } else {
-    nomApp.removeAttribute("role");
-    nomApp.removeAttribute("tabindex");
-    nomApp.removeAttribute("aria-label");
-  }
-}
-nomApp.addEventListener("click", ouvrirPorte);
-nomApp.addEventListener("keydown", function (evenement) {
-  if (surTelephone.matches && (evenement.key === "Enter" || evenement.key === " ")) {
-    evenement.preventDefault();
-    ouvrirPorte();
-  }
-});
-surTelephone.addEventListener("change", brancherNomApp);
-brancherNomApp();
-
 // Un article qui arrive du favori (#ajout=… : la fiche lue sur la page ouverte, après le « # » que le
 // serveur ne reçoit pas) ou d'un lien (?lien=… : le lien est collé et sa lecture lancée). La fiche
 // venue de l'adresse est traitée comme une saisie : du texte dans les champs, rien d'autre
@@ -1412,4 +1440,7 @@ function arriverAvecUnArticle() {
 const arriveeAvecArticle = arriverAvecUnArticle();
 window.addEventListener("hashchange", arriverAvecUnArticle);
 
-if (surTelephone.matches && !porteDejaVue() && !arriveeAvecArticle) ouvrirPorte();
+if (surTelephone.matches && !porteDejaVue() && !arriveeAvecArticle) {
+  ouvrirPorte();
+  if (enEssai) { racine.classList.add("porte-directe"); setTimeout(entrer, 600); }  // sans ses étapes ni son bouton
+}
