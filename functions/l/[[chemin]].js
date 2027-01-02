@@ -32,6 +32,7 @@ function page(donnees, { code = 200, titre = "Une liste d’envies", origine }) 
 </head>
 <body>
 <main id="page"></main>
+<footer><a href="/confidentialite#proches">Confidentialité</a><a href="/aide#annuler">Aide</a></footer>
 <noscript>Active JavaScript pour voir cette liste.</noscript>
 <script type="application/json" id="donnees">${JSON.stringify(donnees).replace(/</g, "\\u003c")}</script>
 <script type="module" src="/liste/liste.js"></script>

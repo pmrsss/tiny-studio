@@ -1,7 +1,7 @@
 /* La vitrine de Tiny Studio (L4-15) : tiny-studio.app pour qui n'a pas encore de studio. Le mouvement est dans vitrine.js */
 @font-face { font-family: Fredoka; src: url(liste/Fredoka.ttf); font-weight: 300 700; font-display: block; }
 @font-face { font-family: Nunito; src: url(liste/Nunito.ttf); font-weight: 200 1000; font-display: block; }
-:root { --fond: #FCFAF7; --encre: #3A2820; --doux: #72574A; --rose: #B94A70; --marge: 24px; --feuille: 40px; --pied: 68px; --souple: cubic-bezier(.2, .8, .2, 1); }
+:root { --fond: #FCFAF7; --encre: #3A2820; --doux: #72574A; --rose: #B94A70; --marge: 24px; --feuille: 40px; --pied: 112px; --souple: cubic-bezier(.2, .8, .2, 1); }
 * { box-sizing: border-box; margin: 0; } html { background: var(--fond); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { color: var(--encre); font: 500 19px/1.42 -apple-system, BlinkMacSystemFont, Nunito, sans-serif; letter-spacing: -.012em; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, h3 { font-family: Fredoka, sans-serif; font-weight: 600; letter-spacing: -.02em; line-height: 1.06; text-wrap: balance; } img { display: block; } a { color: inherit; }
@@ -65,6 +65,8 @@ h2 { font-size: 36px; } p { color: var(--doux); text-wrap: balance; }
 .pied { position: relative; margin-top: -1px; background: var(--fond); min-height: var(--pied); padding: 8px var(--marge) calc(16px + env(safe-area-inset-bottom)); font-size: 15px; } .pied > div { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 28px; } .pied nav { display: flex; flex-wrap: wrap; gap: 0 28px; } .pied a { display: inline-flex; align-items: center; min-height: 44px; color: var(--encre); text-decoration: none; } .pied a:hover { color: var(--rose); }
 .monte { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform 1s var(--souple); transition-delay: calc(var(--rang, 0) * 80ms); } .monte.vu { opacity: 1; transform: none; }
 
+/* Le pied de page tient sur une ligne dès que la place le permet */
+@media (min-width: 560px) { :root { --pied: 68px; } }
 @media (min-width: 900px) {
   :root { --feuille: 56px; --pied: 72px; }
   body { font-size: 22px; } h2 { font-size: 60px; } .barre { top: 20px; }

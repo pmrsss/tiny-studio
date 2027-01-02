@@ -19,7 +19,9 @@ h1, h2, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
 button, a { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :focus { outline: none; } :focus-visible { outline: 3px solid var(--rose-texte); outline-offset: 3px; } h1:focus-visible, h2:focus-visible, .mot:focus-visible { outline: none; }
 
-main { max-width: 1080px; margin: 0 auto; padding: 20px max(20px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+main { max-width: 1080px; margin: 0 auto; padding: 20px max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left)); }
+/* Confidentialité et aide, sous la liste (L4-04) */
+footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding: 0 20px calc(12px + env(safe-area-inset-bottom)); font-size: .88rem; } footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--doux); } footer a:hover { text-decoration: underline; }
 h1 { font: 700 1.44rem/1.15 Fredoka, sans-serif; overflow-wrap: anywhere; text-wrap: balance; }
 .mot { margin-top: 8px; color: var(--doux); text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-line; }
 /* Un très grand texte passe sous le studio au lieu de se serrer à côté */
@@ -65,7 +67,7 @@ h1 { font: 700 1.44rem/1.15 Fredoka, sans-serif; overflow-wrap: anywhere; text-w
 .fermer { position: sticky; top: 16px; margin: 16px; place-self: start end; z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--papier); }
 .fait { position: relative; } .coche { position: absolute; right: -12px; bottom: -10px; width: 42px; height: 42px; border-radius: 50%; background: var(--rose); color: #fff; border: 3px solid var(--fond); display: grid; place-items: center; }
 
-.seule { min-height: calc(100dvh - 68px - env(safe-area-inset-bottom)); max-width: 360px; margin: 0 auto; padding-bottom: 60px; display: grid; align-content: center; justify-items: center; text-align: center; }
+.seule { min-height: calc(100dvh - 104px - env(safe-area-inset-bottom)); max-width: 360px; margin: 0 auto; padding-bottom: 60px; display: grid; align-content: center; justify-items: center; text-align: center; }
 .seule .studio { width: 200px; } .seule h1 { margin-top: 28px; font-size: min(1.56rem, 18vw); } .seule .rose { margin-top: 28px; } .seule .mot { text-wrap: balance; }
 
 /* L'iPhone et l'iPad ne donnent leur taille de texte qu'à cette police-là : 17 points au lieu de 16 au réglage courant */
@@ -74,7 +76,7 @@ h1 { font: 700 1.44rem/1.15 Fredoka, sans-serif; overflow-wrap: anywhere; text-w
 }
 /* Les paliers en em : un texte agrandi dans le navigateur rend la mise en page étroite, sans photo géante */
 @media (min-width: 43.75em) {
-  main { padding-top: 52px; }
+  main { padding-top: 52px; } .seule { min-height: calc(100dvh - 136px); }
   .haut { gap: 20px; } .haut .studio { width: 120px; align-self: center; } .haut h1 { font-size: 1.7rem; } .haut .mot { max-width: 30rem; margin-top: 4px; font-size: 1rem; } .note { width: fit-content; margin-top: 20px; }
   .filtres { margin-top: 25px; } .grille { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 40px 20px; margin-top: 28px; }
   .tiroir { margin: auto; border-radius: 32px; } .dedans { padding: 40px 40px 40px; }
@@ -85,7 +87,9 @@ h1 { font: 700 1.44rem/1.15 Fredoka, sans-serif; overflow-wrap: anywhere; text-w
   .cote { position: sticky; top: 0; max-height: 100dvh; margin: 0 -4px; padding: 60px 4px 40px; overflow-y: auto; scrollbar-width: none; } .cote::-webkit-scrollbar { display: none; }
   .haut { flex-direction: column; align-items: flex-start; gap: 28px; } .haut > div { flex: none; width: 100%; } .haut .studio { width: clamp(120px, 100dvh - 440px, 100%); align-self: flex-start; } .haut .studio img { border-radius: 40px; }
   .haut h1 { font-size: 2.1rem; } .haut .mot { margin-top: 8px; font-size: 1.1rem; } .court { -webkit-line-clamp: 4; }
-  .filtres { flex-wrap: wrap; margin: 28px 0 0; padding: 0; overflow: visible; } .grille { margin: 0; padding: 60px 0; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); } .rien { margin: 0; padding: 60px 0; text-align: left; }
+  .filtres { flex-wrap: wrap; margin: 28px 0 0; padding: 0; overflow: visible; } .grille { margin: 0; padding: 60px 0 104px; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); } .rien { margin: 0; padding: 60px 0 104px; text-align: left; }
+  /* Au bout des envies, dans leur colonne : le studio, lui, ne bouge pas */
+  main:has(.cote) + footer { position: relative; max-width: 1280px; height: 56px; margin: -56px auto 0; padding: 0 40px 0 calc(100px + clamp(260px, 26vw, 340px)); justify-content: flex-start; }
 }
 @media (hover: hover) { .carte:hover .nom { text-decoration: underline; text-underline-offset: 3px; } }
 @media (prefers-reduced-motion: no-preference) {
