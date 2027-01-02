@@ -3,16 +3,9 @@
 <head>
   <meta charset="utf-8">
   <script>
-    // L'aiguillage, avant tout affichage : un article qui arrive du favori ou d'un lien (#ajout=…, ?lien=…) et une personne
-    // qui a déjà rangé des articles vont droit au studio. ?accueil montre la vitrine quand même
-    (function () {
-      try {
-        const ranges = JSON.parse(localStorage.getItem("tiny-studio-articles")) || {};
-        window.aDesArticles = Object.keys(ranges).some(function (cle) { return Array.isArray(ranges[cle]) && ranges[cle].length > 0; });
-      } catch (erreur) { window.aDesArticles = false; }
-      const arrivee = location.hash.indexOf("#ajout=") === 0 || /[?&]lien=/.test(location.search);
-      if (arrivee || (window.aDesArticles && !/[?&]accueil\b/.test(location.search))) location.replace("studio" + location.search + location.hash);
-    })();
+    // La vitrine est la même pour tout le monde, articles ou pas (Pauline, 2 janvier 2027). Seul un article qui arrive du
+    // favori ou d'un lien (#ajout=…, ?lien=…) file au studio, avant tout affichage : sinon, l'ajout se perdrait
+    if (location.hash.indexOf("#ajout=") === 0 || /[?&]lien=/.test(location.search)) location.replace("studio" + location.search + location.hash);
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tiny Studio</title>
@@ -67,8 +60,7 @@
   <section class="details" id="details">
     <div class="monte"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2.4"/><path d="M1.8 20h20.4M3 8.6h18"/></svg><h3>Extension Chrome</h3><p>Range un article en un clic depuis l’ordinateur.</p></div>
     <div class="monte" style="--rang:1"><svg viewBox="0 0 24 24"><path d="M12 19.2h.01M8.6 15.6a5 5 0 0 1 6.8 0M5.2 12a10 10 0 0 1 3.3-2.2M18.8 12a10 10 0 0 0-6-2.7M3 3l18 18"/></svg><h3>Même hors ligne</h3><p>Ton envie part toute seule au retour du réseau.</p></div>
-    <div class="monte" style="--rang:2"><svg viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="4.2" rx="1.4"/><path d="M5 12.7v5.4a2.4 2.4 0 0 0 2.4 2.4h9.2a2.4 2.4 0 0 0 2.4-2.4v-5.4M12 8.5v12M12 8.3C10.6 4.9 8.9 3.5 7.6 4.3c-1.7 1.1-.4 4 4.4 4 4.8 0 6.1-2.9 4.4-4-1.3-.8-3 .6-4.4 4Z"/></svg><h3>Cadeaux surprises</h3><p>Ce que tes proches réservent reste secret.</p></div>
-    <div class="monte" style="--rang:3"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/></svg><h3>Privé par défaut</h3><p>Rien ne se partage sans ton geste.</p></div></section>
+    <div class="monte" style="--rang:2"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/></svg><h3>Privé par défaut</h3><p>Rien ne se partage sans ton geste.</p></div></section>
   <section class="fin" id="fin"><div class="nuages" aria-hidden="true"><svg viewBox="0 0 200 96"><circle cx="54" cy="62" r="30"/><circle cx="102" cy="46" r="42"/><circle cx="150" cy="62" r="28"/><rect x="8" y="58" width="184" height="34" rx="17"/></svg><svg viewBox="0 0 200 96"><circle cx="54" cy="62" r="30"/><circle cx="102" cy="46" r="42"/><circle cx="150" cy="62" r="28"/><rect x="8" y="58" width="184" height="34" rx="17"/></svg><svg viewBox="0 0 200 96"><circle cx="54" cy="62" r="30"/><circle cx="102" cy="46" r="42"/><circle cx="150" cy="62" r="28"/><rect x="8" y="58" width="184" height="34" rx="17"/></svg></div><h2 class="monte">Installe-toi</h2><div class="actions monte" data-actions></div><img class="maison monte" src="vitrine/maison.webp" alt=""></section>
 </div></main>
 <!-- Confidentialité, aide et mentions légales s'ajoutent ici avec leurs pages (L4-04) -->

@@ -401,8 +401,6 @@ circle.ic-yeux { r: var(--ic-oeil, 1px); }
 .bouton-meuble:hover { border-color: var(--rose); }
 .bouton-meuble:focus-visible { outline: 3px dashed var(--focus); outline-offset: 2px; }
 /* Le navigateur refuse d'enregistrer : un message discret sous le logo */
-.marque a { color: inherit; text-decoration: none; border-radius: 12px; }
-.marque a:focus-visible { outline: 3px dashed var(--focus); outline-offset: 3px; }
 /* Le studio d'essai le dit sous le nom, à la place et dans la taille du message de stockage */
 .avis-essai { margin: 8px auto 0; max-width: 34em; font: 700 13px Nunito, sans-serif; color: var(--brun-doux); }
 .avis-essai[hidden] { display: none; }
@@ -844,6 +842,7 @@ body::after {
    son sol, les meubles arrivent pendant la fin du mouvement, enfin le tiroir monte et le « + » apparaît */
 .porte > :not(.porte-piece) { transition: opacity 0.2s ease, transform 0.2s ease; }
 .porte-directe .porte-etapes, .porte-directe .porte-entrer { visibility: hidden; }
+@media (max-width: 600px) { .marque { cursor: pointer; } }
 .porte.sortie { pointer-events: none; }
 .porte.sortie > :not(.porte-piece) { opacity: 0; transform: translateY(10px); }
 .porte.fondu::before { opacity: 0; }

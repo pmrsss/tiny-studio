@@ -1307,6 +1307,7 @@ function preparerPorte() {
 
 function ouvrirPorte() {
   if (!surTelephone.matches) return;
+  racine.classList.remove("porte-directe");  // rouverte par le nom, la porte a son bouton, même au studio d'essai
   preparerPorte();
   racine.classList.add("porte-ouverte", "avant-entree", "piece-cachee", "entree", "tiroir-creme");
   porte.hidden = false;
@@ -1386,6 +1387,29 @@ function ouvrirBattants(piece, duree) {
 }
 
 document.getElementById("porte-entrer").addEventListener("click", entrer);
+
+// Le nom ramène à la porte d'entrée, sur téléphone
+const nomApp = document.querySelector(".marque");
+function brancherNomApp() {
+  if (surTelephone.matches) {
+    nomApp.setAttribute("role", "button");
+    nomApp.tabIndex = 0;
+    nomApp.setAttribute("aria-label", "Revoir l'accueil de Tiny Studio");
+  } else {
+    nomApp.removeAttribute("role");
+    nomApp.removeAttribute("tabindex");
+    nomApp.removeAttribute("aria-label");
+  }
+}
+nomApp.addEventListener("click", ouvrirPorte);
+nomApp.addEventListener("keydown", function (evenement) {
+  if (surTelephone.matches && (evenement.key === "Enter" || evenement.key === " ")) {
+    evenement.preventDefault();
+    ouvrirPorte();
+  }
+});
+surTelephone.addEventListener("change", brancherNomApp);
+brancherNomApp();
 
 // Un article qui arrive du favori (#ajout=… : la fiche lue sur la page ouverte, après le « # » que le
 // serveur ne reçoit pas) ou d'un lien (?lien=… : le lien est collé et sa lecture lancée). La fiche

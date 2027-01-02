@@ -2,7 +2,7 @@
 // Le studio est le lieu de la page : il remplit l'accueil, entre dans l'iPhone, en ressort pour recevoir la robe. Les
 // écrans sont de vraies captures de l'application, avec nos propres articles (images : atelier/images_vitrine.py).
 // Pour regarder un état : ?sortie, celui du jour de la sortie ; ?p=2.5, un instant figé ; ?vers=details, fin ou pied ;
-// ?moment=jour, soir ou nuit, la lumière du dernier tableau ; ?accueil, la vitrine même avec des articles (index.html)
+// ?moment=jour, soir ou nuit, la lumière du dernier tableau
 
 // La fiche de l'App Store : vide tant que l'application n'est pas publiée. La remplir suffit à passer à l'état du jour
 // de la sortie, le badge d'Apple à la place du bouton (L4-14)
@@ -10,13 +10,13 @@ const APP_STORE = "";
 
 const q = new URLSearchParams(location.search), avant = !APP_STORE && !q.has("sortie"), fige = q.has("p") || q.has("vers"), calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
-// Avant la sortie, rien à toucher : « Bientôt disponible ». Ensuite, le badge officiel d'Apple. Qui a déjà des articles garde
-// « Ouvrir » dans la barre, dès l'accueil : c'est son retour au studio (retouches de Pauline, 2 janvier 2027)
-const BADGE = "https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/fr-fr", aDesArticles = window.aDesArticles;
+// Avant la sortie, rien à toucher : « Bientôt disponible ». Ensuite, le badge officiel d'Apple.
+// La même page pour tout le monde, articles ou pas (Pauline, 2 janvier 2027)
+const BADGE = "https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/fr-fr";
 $$("[data-actions]").forEach((e) => { e.innerHTML = avant ? `<p class="statut">Bientôt disponible</p>` : `<a class="store" href="${APP_STORE || "#"}"><img src="${BADGE}" alt="Télécharger dans l’App Store"></a><p class="bientot">Gratuit sur l’iPhone</p>`; });
 // Le badge ne se charge pas : un bouton ordinaire prend sa place
 $$(".store img").forEach((i) => i.addEventListener("error", () => { i.parentNode.className = "pilule"; i.replaceWith("Télécharger dans l’App Store"); }));
-$("[data-cta]").textContent = aDesArticles ? "Ouvrir" : "Télécharger"; $("[data-cta]").href = aDesArticles ? "studio" : APP_STORE || "#"; $("[data-cta]").hidden = avant && !aDesArticles;
+$("[data-cta]").textContent = "Télécharger"; $("[data-cta]").href = APP_STORE || "#"; $("[data-cta]").hidden = avant;
 
 const scene = $(".scene"), colle = $(".colle"), barre = $(".barre"), iphone = $(".iphone"), ecran = $(".ecran"), textes = $$(".texte").map((e) => ({ e, de: +e.dataset.de, a: +e.dataset.a }));
 const E = Object.fromEntries($$("[data-e]").map((e) => [e.dataset.e, e])), A = Object.fromEntries($$("[data-m]").map((e) => [e.dataset.m, e])), G = Object.fromEntries($$("[data-g]").map((e) => [e.dataset.g, e]));
@@ -74,7 +74,7 @@ function taper(p, e, eh) {
 // Tout l'écran se déduit d'un seul nombre, p : on peut remonter, s'arrêter au milieu, repartir
 function dessiner(p) {
   const s = (a, b, f = doux) => f(borne((p - a) / (b - a))), { e, eh, large, W, X, Y, l, h } = M;
-  barre.classList.toggle("passe", aDesArticles || p > .4);
+  barre.classList.toggle("passe", p > .4);
   // Le ciel avance du jour au soir ; au dernier tableau, tout suit l'heure choisie
   const tard = s(6.45, 7), dernier = s(6.52, 7.1), H = melange(19, voulue, tard), c = (a, b) => doux(borne((H - a) / (b - a))), nuit = c(20.4, 22), couche = c(16.6, 18.6) * s(4.98, 5.53), sombre = H > 19.95;
   A.midi.style.opacity = p > 6 ? 1 : 0; A.soir.style.opacity = couche; A.crepuscule.style.opacity = c(19.15, 20.3); A.nuit.style.opacity = nuit; etoiles.style.opacity = c(21, 22.4) * dernier; G.soir.style.opacity = c(17.4, 18.4) * s(4.98, 5.53); G.nuit.style.opacity = c(20.6, 21.5); scene.classList.toggle("sombre", sombre);
