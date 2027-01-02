@@ -14,4 +14,7 @@
 .page summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 56px; padding: 12px 0; cursor: pointer; list-style: none; color: var(--encre); font-weight: 600; line-height: 1.3; border-radius: 8px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } .page summary::-webkit-details-marker { display: none; }
 .page summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: -4px 4px 0 0; border: solid var(--doux); border-width: 0 2.5px 2.5px 0; border-radius: 1.5px; rotate: 45deg; transition: rotate .25s var(--souple), margin .25s var(--souple); } .page details[open] summary::after { rotate: 225deg; margin-top: 4px; }
 .page details > :last-child { margin-bottom: 20px; } .page summary + p { margin-top: 0; scroll-margin-top: 160px; }
+/* Un extrait d'écran, seulement là où le geste est difficile à trouver avec des mots */
+.page details img { display: block; width: 100%; max-width: 402px; height: auto; margin-top: 16px; border-radius: 16px; outline: 1px solid #EFE6DC; outline-offset: -1px; } .page img + p { margin-top: 16px; }
+.duo { display: grid; gap: 20px; } .duo figcaption { margin-top: 8px; color: var(--doux); font-size: 15px; } @media (min-width: 640px) { .duo { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 900px) { .page { padding-top: 140px; font-size: 18px; } .page h1 { font-size: 56px; } .page h1 + p { font-size: 21px; } .page h2 { margin-top: 72px; font-size: 30px; scroll-margin-top: 108px; } .page h3 { font-size: 20px; } }
