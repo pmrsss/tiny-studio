@@ -102,7 +102,7 @@ function dessiner(p) {
   const chute = s(5.74, 5.94, (x) => x * x), pose = Math.sin(borne((p - 5.94) / .2) * Math.PI); poser(etiquette, s(5.74, 5.8), `translate3d(0, ${(chute - 1) * eh * .07}px, 0) scale(${1.45 - .45 * chute + .05 * pose}, ${1.45 - .45 * chute - .12 * pose})`);
   // 4. La lumière sous le doigt
   const main = s(7, 7.25); poser(choix, main); choix.style.visibility = main < .01 ? "hidden" : "visible";
-  textes.forEach(({ e: x, de, a: fin }) => { const arrive = s(de, de + .2), o = arrive * (1 - s(fin, fin + .16)), dy = (1 - arrive) * 28 - s(fin, fin + .16) * (large ? 28 : 10); x.style.opacity = o; x.style.visibility = o < .01 ? "hidden" : "visible"; x.style.transform = `translate3d(0, ${dy}px, 0)${large ? " translateY(-50%)" : ""}`; });
+  textes.forEach(({ e: x, de, a: fin }) => { const arrive = s(de, de + .2), o = arrive * (1 - s(fin, fin + .16)), dy = (1 - arrive) * 28 - s(fin, fin + .16) * (large ? 28 : 10); x.style.opacity = o; if (de < 0) x.style.visibility = o < .01 ? "hidden" : "visible"; x.style.transform = `translate3d(0, ${dy}px, 0)${large ? " translateY(-50%)" : ""}`; });
 }
 
 // Safari peut lancer la page avant de connaître sa hauteur : sans hauteur, on reste au début
@@ -117,8 +117,9 @@ function avancer(la) {
 }
 const reveiller = () => { if (!marche) { marche = true; vu = performance.now(); requestAnimationFrame(avancer); } };
 
-// L'accueil n'attend jamais plus de 0,6 seconde ; si les lettres arrivent après, on remesure
-const pretes = Promise.all([document.fonts.load("600 40px Fredoka"), ...$$(fige ? "img:not(.store img)" : ".grande [data-g=jour]").map((i) => i.decode().catch(() => 0))]);
+// L'accueil n'attend jamais plus de 0,6 seconde ; si les lettres arrivent après, on remesure ; si elles manquent, la page
+// s'affiche avec la police de l'appareil
+const pretes = Promise.all([document.fonts.load("600 40px Fredoka").catch(() => 0), ...$$(fige ? "img:not(.store img)" : ".grande [data-g=jour]").map((i) => i.decode().catch(() => 0))]);
 Promise.race([pretes, new Promise((f) => setTimeout(f, fige ? 4000 : 600))]).then(() => {
   mesurer(); if (q.has("moment")) eclairer(q.get("moment"), true);
   if (fige) { document.documentElement.classList.add("fige", "pret"); $$(".monte").forEach((e) => e.classList.add("vu")); if (/fin|pied/.test(q.get("vers"))) barre.classList.add("fini"); dessiner(Number(q.get("p") || FIN)); if (q.has("vers")) { scene.style.display = "none"; $(".suite").style.margin = 0; if (q.get("vers") === "fin") $(".details").style.display = "none"; if (q.get("vers") === "pied") scrollTo({ top: 1e6, behavior: "instant" }); } return; }

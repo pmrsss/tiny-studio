@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- L'adresse inconnue (Pauline, 2 janvier 2027). Cloudflare Pages la sert pour toute page qui n'existe pas, à n'importe quelle
+     profondeur : tous ses chemins partent de la racine du site. Elle reprend le dernier écran de la vitrine -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Page introuvable, Tiny Studio</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/partage/favicon.svg">
+  <link rel="stylesheet" href="/vitrine.css">
+  <style>
+    html { background: #C6E0EE; }
+    .fin { margin-top: 0; background: linear-gradient(#C6E0EE, #E6EEEC 45%, #C6E0EE); }
+    .fin h1 { font-size: 36px; } .fin p { margin-top: 12px; color: #4A3328; } .fin img.maison { height: clamp(150px, calc(100svh - var(--pied) - 390px), 360px); }
+    /* Le même bleu en haut et en bas : c’est aussi celui que Safari montre derrière ses barres, sans raccord visible */
+    .pied { background: #C6E0EE; } .pied p { color: #4A3328; }
+    @media (min-width: 900px) { .fin h1 { font-size: min(58px, 8svh); } .fin p { margin-top: 16px; } .fin img.maison { height: clamp(200px, calc(100svh - var(--pied) - 400px), 480px); } }
+  </style>
+</head>
+<body>
+<header class="barre"><a class="marque" href="/"><img src="/vitrine/icone.webp" alt="">Tiny Studio</a></header>
+<main class="fin">
+  <div class="nuages" aria-hidden="true"><svg viewBox="0 0 200 96"><circle cx="54" cy="62" r="30"/><circle cx="102" cy="46" r="42"/><circle cx="150" cy="62" r="28"/><rect x="8" y="58" width="184" height="34" rx="17"/></svg><svg viewBox="0 0 200 96"><circle cx="54" cy="62" r="30"/><circle cx="102" cy="46" r="42"/><circle cx="150" cy="62" r="28"/><rect x="8" y="58" width="184" height="34" rx="17"/></svg></div>
+  <h1>Cette page n’existe pas</h1>
+  <p>Le lien est peut-être incomplet.</p>
+  <div class="actions"><a class="pilule" href="/">Revenir à l’accueil</a></div>
+  <img class="maison" src="/vitrine/maison.webp" alt="">
+</main>
+<footer class="pied"><div><p>© 2027 Tiny Studio</p></div></footer>
+</body>
+</html>
