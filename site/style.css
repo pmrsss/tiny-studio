@@ -4,6 +4,9 @@
    prend ses couleurs dans la pièce. L'accent est le rose des pois du mur, en plus profond pour
    rester lisible ; le texte est un brun cacao ; les neutres sont crème. 60 % de neutres, 30 % de
    bois et de matières, 10 % d'accent, réservé à ce qui se touche. */
+/* Nos polices, servies par le site : rien n'est demandé à Google (L4-04, 2 janvier 2027) */
+@font-face { font-family: Fredoka; src: url(liste/Fredoka.ttf); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Nunito; src: url(liste/Nunito.ttf); font-weight: 200 1000; font-display: swap; }
 :root {
   --carte: #FFFBF5;
   --carte-ombre: #EAD8C6;

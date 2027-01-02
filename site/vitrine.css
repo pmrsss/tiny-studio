@@ -65,6 +65,8 @@ h2 { font-size: 36px; } p { color: var(--doux); text-wrap: balance; }
 .pied { position: relative; margin-top: -1px; background: var(--fond); min-height: var(--pied); padding: 8px var(--marge) calc(16px + env(safe-area-inset-bottom)); font-size: 15px; } .pied > div { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 28px; } .pied nav { display: flex; flex-wrap: wrap; gap: 0 28px; } .pied a { display: inline-flex; align-items: center; min-height: 44px; color: var(--encre); text-decoration: none; } .pied a:hover { color: var(--rose); }
 .monte { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform 1s var(--souple); transition-delay: calc(var(--rang, 0) * 80ms); } .monte.vu { opacity: 1; transform: none; }
 
+/* Sur téléphone, tout l'écran est centré : le pied aussi, sur une ligne (retour de Pauline, 2 janvier 2027) */
+@media (max-width: 559px) { .pied p { display: none; } .pied > div, .pied nav { justify-content: center; } .pied nav { gap: 0 clamp(12px, 6vw, 24px); } .pied a { color: var(--doux); } }
 @media (min-width: 900px) {
   :root { --feuille: 56px; --pied: 72px; }
   body { font-size: 22px; } h2 { font-size: 60px; } .barre { top: 20px; }
