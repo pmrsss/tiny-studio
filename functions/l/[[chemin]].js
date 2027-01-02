@@ -26,6 +26,7 @@ function page(donnees, { code = 200, titre = "Une liste d’envies", origine }) 
 <meta name="theme-color" content="#FAF3E8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#262120" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/png" sizes="32x32" href="/partage/favicon-32.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/partage/favicon.svg">
 <link rel="apple-touch-icon" href="/partage/apple-touch-icon.png">
 <link rel="stylesheet" href="/liste/liste.css">
 </head>

@@ -3,7 +3,7 @@ côte à côte, sur un écran d'iPhone de 393 points. Chaque direction est une p
 neutre, une matière secondaire, deux accents répétés) appliquée aux mêmes meubles, avec la même mise en
 scène : murs unis, un tapis qui ancre le milieu, une grande plante dans le coin libre.
 
-Elle ne touche pas au générateur : les couleurs sont remplacées le temps du dessin. index.html ne change pas.
+Elle ne touche pas au générateur : les couleurs sont remplacées le temps du dessin. studio.html ne change pas.
 
 Usage, depuis maquette/ : python3 atelier/planche_proposition.py ../planches/proposition.html
 """
@@ -123,7 +123,7 @@ def dessine(d):
     return remplis(genere_piece.dessine_svg())
 
 
-page = open("index.html", encoding="utf-8").read()
+page = open("studio.html", encoding="utf-8").read()
 actuelle = remplis(page[page.index("<!-- PIECE -->") + len("<!-- PIECE -->"):page.index("<!-- /PIECE -->")].strip())
 aujourdhui = remplis(genere_piece.dessine_svg())
 

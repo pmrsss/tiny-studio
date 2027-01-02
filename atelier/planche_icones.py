@@ -8,7 +8,7 @@ import sys
 
 import icones_meubles as I
 
-page = open("index.html", encoding="utf-8").read()
+page = open("studio.html", encoding="utf-8").read()
 piece = re.search(r'<svg class="studio".*?</svg>', page, re.S).group(0)
 vb = re.search(r'viewBox="([^"]*)"', piece).group(1)
 LP, HP = vb.split()[2:]

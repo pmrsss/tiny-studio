@@ -1,6 +1,6 @@
 """Planche de la refonte de la pièce : la pièce telle que la dessine piece_par_defaut.py, au jour, au soir
-et à la nuit, sur un écran d'iPhone de 393 points, à côté de la pièce encore publiée dans index.html.
-Elle n'écrit que la planche : index.html ne change pas tant que Pauline n'a pas validé (20 décembre 2026).
+et à la nuit, sur un écran d'iPhone de 393 points, à côté de la pièce encore publiée dans studio.html.
+Elle n'écrit que la planche : studio.html ne change pas tant que Pauline n'a pas validé (20 décembre 2026).
 
 Usage, depuis maquette/ : python3 atelier/planche_piece.py ../planches/piece-8x8.html
 """
@@ -17,7 +17,7 @@ def remplis(svg):
     return re.sub(r'data-compte="(\w+)"></text>', lambda m: f'data-compte="{m.group(1)}">{COMPTES.get(m.group(1), 0)}</text>', svg)
 
 
-page = open("index.html", encoding="utf-8").read()
+page = open("studio.html", encoding="utf-8").read()
 publiee = page[page.index("<!-- PIECE -->") + len("<!-- PIECE -->"):page.index("<!-- /PIECE -->")].strip()
 
 ecrans = [("Aujourd’hui · 12 × 12", "jour", remplis(publiee))]
