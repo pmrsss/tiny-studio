@@ -10,13 +10,13 @@ const APP_STORE = "";
 
 const q = new URLSearchParams(location.search), avant = !APP_STORE && !q.has("sortie"), fige = q.has("p") || q.has("vers"), calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
-// Un seul bouton à la fois : essayer avant la sortie, le badge officiel d'Apple ensuite ; qui a déjà des articles rouvre son studio
+// Avant la sortie, rien à toucher : « Bientôt disponible ». Ensuite, le badge officiel d'Apple. Qui a déjà des articles garde
+// « Ouvrir » dans la barre, dès l'accueil : c'est son retour au studio (retouches de Pauline, 2 janvier 2027)
 const BADGE = "https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/fr-fr", aDesArticles = window.aDesArticles;
-const mot = aDesArticles ? ["Ouvrir ton studio", "Ouvrir", "studio"] : ["Essayer le studio", "Essayer", "studio?essai"];
-$$("[data-actions]").forEach((e) => { e.innerHTML = avant || aDesArticles ? `<a class="pilule" href="${mot[2]}">${mot[0]}</a>${avant ? `<p class="bientot">Bientôt disponible sur l’iPhone</p>` : ""}` : `<a class="store" href="${APP_STORE || "#"}"><img src="${BADGE}" alt="Télécharger dans l’App Store"></a><p class="bientot">Gratuit sur l’iPhone</p>`; });
+$$("[data-actions]").forEach((e) => { e.innerHTML = avant ? `<p class="statut">Bientôt disponible</p>` : `<a class="store" href="${APP_STORE || "#"}"><img src="${BADGE}" alt="Télécharger dans l’App Store"></a><p class="bientot">Gratuit sur l’iPhone</p>`; });
 // Le badge ne se charge pas : un bouton ordinaire prend sa place
 $$(".store img").forEach((i) => i.addEventListener("error", () => { i.parentNode.className = "pilule"; i.replaceWith("Télécharger dans l’App Store"); }));
-$("[data-cta]").textContent = avant || aDesArticles ? mot[1] : "Télécharger"; $("[data-cta]").href = avant || aDesArticles ? mot[2] : APP_STORE || "#";
+$("[data-cta]").textContent = aDesArticles ? "Ouvrir" : "Télécharger"; $("[data-cta]").href = aDesArticles ? "studio" : APP_STORE || "#"; $("[data-cta]").hidden = avant && !aDesArticles;
 
 const scene = $(".scene"), colle = $(".colle"), barre = $(".barre"), iphone = $(".iphone"), ecran = $(".ecran"), textes = $$(".texte").map((e) => ({ e, de: +e.dataset.de, a: +e.dataset.a }));
 const E = Object.fromEntries($$("[data-e]").map((e) => [e.dataset.e, e])), A = Object.fromEntries($$("[data-m]").map((e) => [e.dataset.m, e])), G = Object.fromEntries($$("[data-g]").map((e) => [e.dataset.g, e]));
@@ -36,7 +36,7 @@ const pastille = $("[data-n=dressing]"), nombre = pastille.querySelector("text")
   const seme = (n) => Array.from({ length: n }, () => [h() * 100, h() * 66]).filter(([x, y]) => innerWidth >= 900 ? !(x > 9 && x < 50 && y > 28) : !(y < 44 && x > 5 && x < 95));
   $(".etoiles").innerHTML = `<svg>${seme(80).map(([x, y]) => `<circle cx="${x}%" cy="${y}%" r="${(.8 + h() * 1.2).toFixed(1)}"/>`).join("")}</svg>` + seme(16).map(([x, y]) => `<i style="left:${x}%;top:${y}%;width:3.4px;height:3.4px;--d:${(h() * 4).toFixed(1)}"></i>`).join("");
 })();
-const [, toitsSoir, toitsNuit] = $$(".toits svg"), toits = $(".toits"), soleil = $(".soleil"), lune = $(".lune"), chiffres = $$(".heure b");
+const [, toitsSoir, toitsNuit] = $$(".toits svg"), toits = $(".toits"), soleil = $(".soleil"), lune = $(".lune");
 const FIN = 7.6, ARRETS = [0, 1.68, 2.36, 3.88, 4.88, 6.25, FIN];
 const borne = (x) => Math.min(1, Math.max(0, x)), doux = (x) => x * x * (3 - 2 * x), sortie = (x) => 1 - (1 - x) ** 3, melange = (a, b, t) => a + (b - a) * t;
 let M;
@@ -72,10 +72,9 @@ function taper(p, e, eh) {
 }
 
 // Tout l'écran se déduit d'un seul nombre, p : on peut remonter, s'arrêter au milieu, repartir
-let heureVue = "";
 function dessiner(p) {
   const s = (a, b, f = doux) => f(borne((p - a) / (b - a))), { e, eh, large, W, X, Y, l, h } = M;
-  barre.classList.toggle("passe", p > .4);
+  barre.classList.toggle("passe", aDesArticles || p > .4);
   // Le ciel avance du jour au soir ; au dernier tableau, tout suit l'heure choisie
   const tard = s(6.45, 7), dernier = s(6.52, 7.1), H = melange(19, voulue, tard), c = (a, b) => doux(borne((H - a) / (b - a))), nuit = c(20.4, 22), couche = c(16.6, 18.6) * s(4.98, 5.53), sombre = H > 19.95;
   A.midi.style.opacity = p > 6 ? 1 : 0; A.soir.style.opacity = couche; A.crepuscule.style.opacity = c(19.15, 20.3); A.nuit.style.opacity = nuit; etoiles.style.opacity = c(21, 22.4) * dernier; G.soir.style.opacity = c(17.4, 18.4) * s(4.98, 5.53); G.nuit.style.opacity = c(20.6, 21.5); scene.classList.toggle("sombre", sombre);
@@ -83,7 +82,6 @@ function dessiner(p) {
   nuages.forEach((n, i) => { n.style.opacity = .85 * (1 - .3 * couche) * (1 - c(19.4, 21)); n.style.transform = `translate3d(${[-1, 1, 1][i] * p * (large ? 14 : 5)}px, ${p * [5, 4, 7][i]}px, 0)`; });
   toits.style.transform = `translate3d(0, ${(1 - dernier) * 101}%, 0)`; toitsSoir.style.opacity = c(17.4, 18.4); toitsNuit.style.opacity = c(20.6, 21.5);
   const f = (H - 10) / 9, g = c(20.2, 23), bas0 = Math.max(0, H - 19) * h * .32; poser(soleil, dernier * (1 - c(20, 20.8)), `translate3d(${l * melange(large ? .12 : .13, large ? .915 : .87, f)}px, ${(large ? h * .2 : M.lune + 12) - Math.sin(borne(f) * Math.PI) * h * .06 + bas0}px, 0)`); poser(lune, dernier * c(20.6, 21.6), `translate3d(${l * melange(large ? .3 : .7, large ? .4 : .86, g)}px, ${melange(h * .7, large ? h * .24 : M.lune, g)}px, 0) rotate(-14deg)`);
-  const m = Math.floor(H * 60 + .01), t4 = String(Math.floor(m / 60)) + String(m % 60).padStart(2, "0"); if (t4 !== heureVue) { heureVue = t4; chiffres.forEach((x, i) => { if (x.textContent !== t4[i]) x.textContent = t4[i]; }); }
   // La pièce passe d'une place à l'autre
   const entre1 = s(.04, .84), sort = s(2.94, 3.5), rentre = s(4, 4.52), [a, b, t] = p < 2.4 ? [M.accueil, M.ecran, entre1] : p < 3.8 ? [M.ecran, M.pres, sort] : p < 5.38 ? [M.pres, M.ecran, rentre] : [M.nuit, M.nuit, 1];
   const monte = p < 5.38 ? 0 : (1 - dernier) * h * .55, dans = (p >= .92 && p < 2.88) || (p >= 4.6 && p < 5.38);
